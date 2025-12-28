@@ -1,0 +1,16 @@
+{
+    "version": 3,
+    "configurePresets": [
+      {
+        "name": "vcpkg",
+        "displayName": "vcpkg (macOS)",
+        "generator": "Ninja",
+        "binaryDir": "build",
+        "cacheVariables": {
+          "CMAKE_TOOLCHAIN_FILE": "/Users/nick/software/vcpkg/scripts/buildsystems/vcpkg.cmake",
+          "CMAKE_CXX_STANDARD": "20"
+        }
+      }
+    ]
+  }
+  
