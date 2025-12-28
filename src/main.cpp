@@ -25,6 +25,17 @@ GLuint createCameraTexture(int w, int h) {
     return tex;
 }
 
+/*
+A real camera projects 3D points
+fx, fy: focal length in pixels
+cx, cy; principal point (optical center)
+(X, Y, Z): 3-D point in camera space
+x,y: projected pixel location
+
+[ fx  0  cx ] [ X ]   [ x ]
+[ 0  fy  cy ] [ Y ] = [ y ]
+[ 0   0   1 ] [ Z ]   [ 1 ]
+*/
 glm::mat4 buildProjectionFromIntrinsics(
     float fx, float fy,
     float cx, float cy,
@@ -40,6 +51,24 @@ glm::mat4 buildProjectionFromIntrinsics(
     proj[2][2] = -(farPlane + nearPlane) / (farPlane - nearPlane);
     proj[2][3] = -1.0f;
     proj[3][2] = -(2.0f * farPlane * nearPlane) / (farPlane - nearPlane);
+
+    return proj;
+}
+
+glm::mat4 buildProjectionFromIntrinsics2(
+    float fx, float fy,
+    float cx, float cy,
+    float w, float h,
+    float nearPlane, float farPlane
+) {
+    glm::mat4 proj(0.0f);
+
+    float left   = -cx * nearPlane / fx;
+    float right  = (w - cx) * nearPlane / fx;
+    float bottom = -(h - cy) * nearPlane / fy;
+    float top    = cy * nearPlane / fy;
+
+    proj = glm::frustum(left, right, bottom, top, nearPlane, farPlane);
 
     return proj;
 }
@@ -117,6 +146,7 @@ int main() {
         glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, 0)) *
         glm::scale(glm::mat4(1.0f), glm::vec3(0.5f));
 
+    initCube();
     while (!glfwWindowShouldClose(window)) {
         // Create capture camere frame with OpenCV
         cap >> frame;
@@ -150,26 +180,55 @@ int main() {
         // -------------------------------
         // Draw camera background
         // -------------------------------
+        glDisable(GL_DEPTH_TEST);
         backgroundShader.use();
+        glActiveTexture(GL_TEXTURE0); // added now
         glBindTexture(GL_TEXTURE_2D, cameraTex);
-        backgroundShader.setInt("cameraTex", 0);
+        // backgroundShader.setInt("cameraTex", 0);
         // Render fullscreen quad
         drawFullscreenQuad();
+        glEnable(GL_DEPTH_TEST);
 
         // -------------------------------
         // Draw virtual object
         // -------------------------------
+        // modelShader.use();
+        // modelShader.setMat4("projection", projection);
+        // modelShader.setMat4("view", view);
+        // modelShader.setMat4("model", model);
+        // modelShader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
+
+        // drawCube(); // Replace with chair mesh later
+
+
+
+        // Draw cube
         modelShader.use();
         modelShader.setMat4("projection", projection);
         modelShader.setMat4("view", view);
-        modelShader.setMat4("model", model);
-        modelShader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
 
-        drawCube(); // Replace with chair mesh later
+        // glm::mat4 model =
+        //     glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -2.0f)) *
+        //     glm::scale(glm::mat4(1.0f), glm::vec3(0.3f));
+
+        // float t = glfwGetTime();
+        // glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3(0,0,-2))
+        //                 * glm::rotate(glm::mat4(1.0f), t, glm::vec3(0,1,0))
+        //                 * glm::scale(glm::mat4(1.0f), glm::vec3(0.3f));
+        float t = glfwGetTime();
+        float z = -1.0f - sin(t); // move cube back/forth
+        glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3(0,0,z))
+                        * glm::scale(glm::mat4(1.0f), glm::vec3(0.3f));
+
+        modelShader.setMat4("model", model);
+
+        glBindVertexArray(cubeVAO);
+        glDrawArrays(GL_TRIANGLES, 0, 36);
+
+
 
         glfwSwapBuffers(window);
         glfwPollEvents();
-        
     }
 
     glfwTerminate();
