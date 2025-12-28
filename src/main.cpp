@@ -73,9 +73,9 @@ int main() {
         return -1;
     }
 
-    // int width2, height2;
-    // glfwGetFramebufferSize(window, &width, &height);
-    glViewport(0, 0, width, height);
+    int fbWidth, fbHeight;
+    glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+    glViewport(0, 0, fbWidth, fbHeight);
 
     gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
 
@@ -84,8 +84,8 @@ int main() {
     // -------------------------------
     // Shaders
     // -------------------------------
-    Shader backgroundShader("shaders/background.vert", "aux/shaders/background.frag");
-    Shader modelShader("shaders/model.vert", "aux/shaders/model.frag");
+    Shader backgroundShader("aux/shaders/background.vert", "aux/shaders/background.frag");
+    Shader modelShader("aux/shaders/model.vert", "aux/shaders/model.frag");
 
     GLuint cameraTex = createCameraTexture(width, height);
 
@@ -124,21 +124,26 @@ int main() {
         // Convert BGR to RGB
         cv::cvtColor(frame, frame, cv::COLOR_BGR2RGB);
 
+        // Flip vertically (OpenCV top-left vs OpenGL bottom-left)
+        cv::flip(frame, frame, 0);
+
         // Upload frame to OpenGL texture
         glBindTexture(GL_TEXTURE_2D, cameraTex);
         glTexSubImage2D(
             GL_TEXTURE_2D, 0,
             0, 0,
             width, height,
-            GL_BGR, GL_UNSIGNED_BYTE,
+            GL_RGB, GL_UNSIGNED_BYTE,
             frame.data
         );
         // glTexImage2D(
         //     GL_TEXTURE_2D, 0,
-        //     GL_RGB, frame.cols, frame.rows, 
+        //     GL_RGB, frame.cols, frame.rows,
         //     0, GL_RGB, GL_UNSIGNED_BYTE,
         //     frame.data
         // );
+
+        // glGenerateMipmap(GL_TEXTURE_2D);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         
@@ -154,13 +159,13 @@ int main() {
         // -------------------------------
         // Draw virtual object
         // -------------------------------
-        // modelShader.use();
-        // modelShader.setMat4("projection", projection);
-        // modelShader.setMat4("view", view);
-        // modelShader.setMat4("model", model);
-        // modelShader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
+        modelShader.use();
+        modelShader.setMat4("projection", projection);
+        modelShader.setMat4("view", view);
+        modelShader.setMat4("model", model);
+        modelShader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
 
-        // drawCube(); // Replace with chair mesh later
+        drawCube(); // Replace with chair mesh later
 
         glfwSwapBuffers(window);
         glfwPollEvents();
