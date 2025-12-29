@@ -13,8 +13,18 @@ find_package(glad CONFIG REQUIRED)
 
 add_executable(ARch
     src/main.cpp
+    src/vision/Camera.cpp
+    src/vision/CameraCalibration.h
+    src/vision/MarkerTracker.h
+    src/vision/Pose.h
+    src/render/CameraBackground.h
+    src/render/CameraIntrinsics.cpp
+    src/render/CubeMesh.cpp
+    src/render/FullscreenQuad.cpp
+    src/render/Mesh.cpp
+    src/render/Renderer.cpp
     src/render/Shader.cpp
-    src/render/Primitives.h
+    src/render/Texture2D.cpp
 )
 
 target_link_libraries(ARch

@@ -2,6 +2,11 @@
 #include <string>
 #include <glm/glm.hpp>
 
+/*
+Compiles GLSL
+Sets uniforms
+GPU abstraction
+*/
 class Shader {
 public:
     Shader(const std::string& vertexPath,
