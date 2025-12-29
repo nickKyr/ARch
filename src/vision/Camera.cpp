@@ -42,5 +42,5 @@ const CameraCalibration& Camera::calibration() const
     return calib_;
 }
 
-int Camera::width() const { return frame_.cols; }
-int Camera::height() const { return frame_.rows; }
+int Camera::width() const { return width_; }
+int Camera::height() const { return height_; }

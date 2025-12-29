@@ -17,13 +17,17 @@ public:
     void use() const;
 
     void setInt(const std::string& name, int value) const;
+
     void setFloat(const std::string& name, float value) const;
+
     void setMat4(const std::string& name, const glm::mat4& value) const;
+
     void setVec3(const std::string& name, const glm::vec3& value) const;
 
 private:
     unsigned int id; // OpenGL shader program ID
 
     unsigned int compileShader(unsigned int type, const std::string& source);
+    
     std::string loadFile(const std::string& path) const;
 };

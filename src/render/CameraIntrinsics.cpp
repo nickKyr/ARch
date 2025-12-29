@@ -15,11 +15,15 @@ x,y: projected pixel location
 */
 
 glm::mat4 buildProjectionFromIntrinsics(
-    float fx, float fy,
-    float cx, float cy,
+    const CameraCalibration& calibration,
     int width, int height,
     float nearPlane, float farPlane
 ) {
+    float fx = calibration.fx;
+    float fy = calibration.fy;
+    float cx = calibration.cx;
+    float cy = calibration.cy;
+
     float left   = -cx * nearPlane / fx;
     float right  = (width - cx) * nearPlane / fx;
     float bottom = -(height - cy) * nearPlane / fy;

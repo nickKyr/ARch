@@ -11,32 +11,6 @@
 #include "render/Renderer.h"
 #include "render/CubeMesh.h"
 
-// Camera camera;
-// Texture2D cameraTex(camera.width(), camera.height());
-// CubeMesh cube;
-
-// while (!glfwWindowShouldClose(window)) {
-//     camera.grabFrame();
-//     cameraTex.update(camera.frame().data);
-
-//     renderer.drawBackground(bgShader, cameraTex);
-//     renderer.drawMesh(modelShader, cube, model, view, projection);
-// }
-
-
-// #include "render/CubeMesh.h"
-
-// CubeMesh cube;
-
-// while (!glfwWindowShouldClose(window)) {
-//     modelShader.use();
-//     modelShader.setMat4("projection", projection);
-//     modelShader.setMat4("view", view);
-//     modelShader.setMat4("model", model);
-//     cube.draw();
-// }
-
-
 int main(){
     // ---------------- GLFW ----------------
     glfwInit();
@@ -79,10 +53,7 @@ int main(){
     float nearPlane = 0.1f;
     float farPlane  = 100.0f;
     glm::mat4 projection = buildProjectionFromIntrinsics(
-        camera.calibration().fx, 
-        camera.calibration().fy, 
-        camera.calibration().cx, 
-        camera.calibration().cy,
+        camera.calibration(),
         camera.width(), 
         camera.height(),
         nearPlane, 

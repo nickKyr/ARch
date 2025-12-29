@@ -1,9 +1,10 @@
 #pragma once
 #include <glm/glm.hpp>
 
+#include "../vision/CameraCalibration.h"
+
 glm::mat4 buildProjectionFromIntrinsics(
-    float fx, float fy,
-    float cx, float cy,
+    const CameraCalibration& calibration,
     int width, int height,
     float nearPlane, float farPlane
 );
