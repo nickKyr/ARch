@@ -1,4 +1,4 @@
-#include "Camera.h"
+#include "Camera.h" 
 
 Camera::Camera(int index)
 {
@@ -29,6 +29,7 @@ bool Camera::grabFrame() {
 
     // Flip vertically (OpenCV top-left vs OpenGL bottom-left)
     cv::flip(frame_, frame_, 0);
+    computePoseFromMarkers();
 
     return true;
 }
@@ -43,4 +44,89 @@ const CameraCalibration& Camera::calibration() const
 }
 
 int Camera::width() const { return width_; }
+
 int Camera::height() const { return height_; }
+
+// glm::mat4 Camera::getViewMatrix() const {
+//     // Identity = camera at origin, no rotation
+//     return glm::mat4(1.0f);
+// }
+
+// glm::mat4 Camera::getViewMatrix() const {
+//     return glm::lookAt(
+//         glm::vec3(0,0,0),
+//         glm::vec3(0,0,-1),
+//         glm::vec3(0,1,0)
+//     );
+// }
+
+glm::mat4 Camera::getViewMatrix() const {
+    if (!poseValid_)
+        return glm::mat4(1.0f);
+
+    cv::Mat R;
+    cv::Rodrigues(rvec_, R);
+
+    glm::mat4 view(1.0f);
+
+    // Rotation
+    view[0][0] =  R.at<double>(0,0);
+    view[1][0] =  R.at<double>(0,1);
+    view[2][0] =  R.at<double>(0,2);
+
+    view[0][1] =  R.at<double>(1,0);
+    view[1][1] =  R.at<double>(1,1);
+    view[2][1] =  R.at<double>(1,2);
+
+    view[0][2] =  R.at<double>(2,0);
+    view[1][2] =  R.at<double>(2,1);
+    view[2][2] =  R.at<double>(2,2);
+
+    // Translation
+    view[3][0] = tvec_[0];
+    view[3][1] = tvec_[1];
+    view[3][2] = tvec_[2];
+
+    // Convert OpenCV → OpenGL coordinate system
+    glm::mat4 cvToGl = glm::scale(glm::mat4(1.0f), glm::vec3(1, -1, -1));
+
+    return cvToGl * glm::inverse(view);
+}
+
+
+void Camera::computePoseFromMarkers() {
+    poseValid_ = false;
+
+    cv::aruco::Dictionary dict =
+        cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
+    cv::Ptr<cv::aruco::Dictionary> dictPtr =
+        cv::makePtr<cv::aruco::Dictionary>(dict);
+
+    cv::aruco::detectMarkers(
+        frame_,
+        dictPtr,
+        markerCorners_,
+        markerIds_
+    );
+    
+    if (markerIds_.empty())
+        return;
+
+    float markerLength = 0.10f; // 10 cm marker (IMPORTANT: real size!)
+
+    std::vector<cv::Vec3d> rvecs, tvecs;
+
+    cv::aruco::estimatePoseSingleMarkers(
+        markerCorners_,
+        markerLength,
+        calib_.cameraMatrix(),
+        calib_.distCoeffs(),
+        rvecs,
+        tvecs
+    );
+
+    rvec_ = rvecs[0];
+    tvec_ = tvecs[0];
+    poseValid_ = true;
+
+}

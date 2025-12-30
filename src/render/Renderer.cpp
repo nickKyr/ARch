@@ -2,6 +2,11 @@
 
 Renderer::Renderer() {}
 
+Renderer::Renderer(int width, int height)
+    : width_(width), height_(height) {}
+
+Renderer::~Renderer() = default;
+
 void Renderer::drawBackground(const Shader& shader,
                               const Texture2D& texture) {
     glDisable(GL_DEPTH_TEST);
@@ -27,6 +32,15 @@ void Renderer::drawMesh(const Shader& shader,
 
     shader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
 
-
     mesh.draw();
+}
+
+void Renderer::drawVirtualObjects(
+    const Shader& shader, 
+    const std::vector<std::shared_ptr<VirtualObject>>& objects, 
+    const glm::mat4& view, 
+    const glm::mat4& projection) {
+    for (auto& obj : objects) {
+        obj->draw(shader, view, projection);
+    }
 }

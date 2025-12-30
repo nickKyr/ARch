@@ -3,6 +3,7 @@
 #include "Shader.h"
 #include "Texture2D.h"
 #include "Mesh.h"
+#include "VirtualObject.h"
 
 /*
 Draw order
@@ -12,7 +13,12 @@ Central rendering logic
 
 class Renderer {
 public:
+    //- constructors
     Renderer();
+    
+    Renderer(int width, int height);
+    
+    ~Renderer();
 
     void drawBackground(const Shader& shader,
                         const Texture2D& texture);
@@ -23,6 +29,14 @@ public:
                   const glm::mat4& view,
                   const glm::mat4& projection);
 
+    void drawVirtualObjects(
+        const Shader& shader, 
+        const std::vector<std::shared_ptr<VirtualObject>>& objects, 
+        const glm::mat4& view, 
+        const glm::mat4& projection);
+
 private:
+    int width_;
+    int height_;
     FullscreenQuad quad_;
 };

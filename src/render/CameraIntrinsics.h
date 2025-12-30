@@ -1,6 +1,5 @@
 #pragma once
 #include <glm/glm.hpp>
-
 #include "../vision/CameraCalibration.h"
 
 glm::mat4 buildProjectionFromIntrinsics(

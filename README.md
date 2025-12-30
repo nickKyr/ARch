@@ -34,13 +34,45 @@ cd vcpkg
 ./bootstrap-vcpkg.sh
 ```
 Install required libraries:
+
+### Install with vcpkg 
+Install most of the libraries via vcpkg
 ```
-./vcpkg install opencv
 ./vcpkg install glfw3
 ./vcpkg install glm
 ./vcpkg install imgui
 ./vcpkg install glad
 ```
+
+### Build OpenCV from source
+Build OpenCV from source to have ArUco (part of opencv_contrib);
+opencv_contrib is not included if installing opencv via vcpkg.
+
+Clone both repos:
+```
+git clone https://github.com/opencv/opencv.git
+git clone https://github.com/opencv/opencv_contrib.git
+cd opencv
+mkdir build && cd build
+```
+Run CMake pointing modules path:
+```
+cmake -D CMAKE_BUILD_TYPE=Release \
+      -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib/modules \
+      -D BUILD_EXAMPLES=OFF \
+      -D BUILD_TESTS=OFF \
+      -D BUILD_DOCS=OFF \
+      -D BUILD_opencv_world=ON \
+      -D CMAKE_INSTALL_PREFIX=/usr/local \
+      ..
+```
+Build and install:
+```
+make -j$(sysctl -n hw.ncpu)
+sudo make install
+```
+
+## Build the ARch project
 Build **ARch**:
 ```
 cmake --preset vcpkg
