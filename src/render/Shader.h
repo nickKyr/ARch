@@ -9,6 +9,7 @@ GPU abstraction
 */
 class Shader {
 public:
+
     Shader(const std::string& vertexPath,
            const std::string& fragmentPath);
 
@@ -25,6 +26,7 @@ public:
     void setVec3(const std::string& name, const glm::vec3& value) const;
 
 private:
+
     unsigned int id; // OpenGL shader program ID
 
     unsigned int compileShader(unsigned int type, const std::string& source);

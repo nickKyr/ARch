@@ -59,7 +59,10 @@ void Shader::setInt(const std::string& name, int value) const {
         value
     );
 }
-unsigned int Shader::compileShader(unsigned int type, const std::string& source) {
+
+unsigned int Shader::compileShader(
+    unsigned int type, 
+    const std::string& source) {
     unsigned int shader = glCreateShader(type);
     const char* src = source.c_str();
     glShaderSource(shader, 1, &src, nullptr);
@@ -72,7 +75,6 @@ unsigned int Shader::compileShader(unsigned int type, const std::string& source)
         glGetShaderInfoLog(shader, 512, nullptr, log);
         std::cerr << "Shader compilation error:\n" << log << std::endl;
     }
-
     return shader;
 }
 

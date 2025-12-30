@@ -3,12 +3,13 @@
 Renderer::Renderer() {}
 
 Renderer::Renderer(int width, int height)
-    : width_(width), height_(height) {}
+: width_(width), height_(height) {}
 
 Renderer::~Renderer() = default;
 
-void Renderer::drawBackground(const Shader& shader,
-                              const Texture2D& texture) {
+void Renderer::drawBackground(
+    const Shader& shader,
+    const Texture2D& texture) {
     glDisable(GL_DEPTH_TEST);
 
     shader.use();
@@ -20,11 +21,12 @@ void Renderer::drawBackground(const Shader& shader,
     glEnable(GL_DEPTH_TEST);
 }
 
-void Renderer::drawMesh(const Shader& shader,
-                        const Mesh& mesh,
-                        const glm::mat4& model,
-                        const glm::mat4& view,
-                        const glm::mat4& projection) {
+void Renderer::drawMesh(
+    const Shader& shader,
+    const Mesh& mesh,
+    const glm::mat4& model,
+    const glm::mat4& view,
+    const glm::mat4& projection) {
     shader.use();
     shader.setMat4("model", model);
     shader.setMat4("view", view);

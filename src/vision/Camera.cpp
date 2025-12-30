@@ -61,7 +61,7 @@ int Camera::height() const { return height_; }
 // }
 
 glm::mat4 Camera::getViewMatrix() const {
-    if (!poseValid_)
+    if (!hasPose_)
         return glm::mat4(1.0f);
 
     cv::Mat R;
@@ -95,7 +95,7 @@ glm::mat4 Camera::getViewMatrix() const {
 
 
 void Camera::computePoseFromMarkers() {
-    poseValid_ = false;
+    hasPose_ = false;
 
     cv::aruco::Dictionary dict =
         cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
@@ -125,8 +125,26 @@ void Camera::computePoseFromMarkers() {
         tvecs
     );
 
-    rvec_ = rvecs[0];
-    tvec_ = tvecs[0];
-    poseValid_ = true;
+    // rvec_ = rvecs[0];
+    // tvec_ = tvecs[0];
+    // hasPose_ = true;
+    
+    cv::Mat R;
+    cv::Rodrigues(rvecs[0], R);
 
+    glm::mat4 view(1.0f);
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++)
+            view[c][r] = (float)R.at<double>(r,c);
+
+    view[3][0] = (float)tvecs[0][0];
+    view[3][1] = (float)tvecs[0][1];
+    view[3][2] = (float)tvecs[0][2];
+
+    // OpenCV → OpenGL fix
+    glm::mat4 cvToGl =
+        glm::scale(glm::mat4(1.0f), glm::vec3(1, -1, -1));
+
+    viewFromMarker_ = glm::inverse(cvToGl * view);
+    hasPose_ = true;
 }

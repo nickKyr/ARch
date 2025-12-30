@@ -16,10 +16,12 @@ struct CameraCalibration {
         return (cv::Mat_<double>(3,3) <<
         fx, 0, cx,
         0,  fy, cy,
-        0,  0,  1);}
+        0,  0,  1);
+    }
 
     // assume no lens distortion
     cv::Mat distCoeffs(){
-        return cv::Mat::zeros(1, 5, CV_64F);} // assume no lens distortion
+        return cv::Mat::zeros(1, 5, CV_64F);
+    }
 
 };

@@ -13,6 +13,7 @@ Central rendering logic
 
 class Renderer {
 public:
+
     //- constructors
     Renderer();
     
@@ -36,7 +37,10 @@ public:
         const glm::mat4& projection);
 
 private:
+
     int width_;
+
     int height_;
+    
     FullscreenQuad quad_;
 };

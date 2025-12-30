@@ -26,6 +26,8 @@ public:
     // Get the camera pose relative to world (from ArUco / SLAM)
     glm::mat4 getViewMatrix() const;
 
+    bool hasPose() const { return hasPose_; }
+
 private:
     cv::VideoCapture cap_;
     
@@ -46,8 +48,10 @@ private:
 
     cv::Vec3d rvec_, tvec_;   // pose of marker
 
-    bool poseValid_ = false;
+    bool hasPose_ = false;
 
+    glm::mat4 viewFromMarker_ = glm::mat4(1.0f);
+    
     // update viewMatrix_
     void computePoseFromMarkers();    
 };

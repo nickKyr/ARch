@@ -129,7 +129,12 @@ int main(){
             100.0f
         );
         renderer.drawBackground(bgShader, cameraTex);
-        renderer.drawVirtualObjects(modelShader, scene.objects(), view, projection);
+        renderer.drawVirtualObjects(
+            modelShader, 
+            scene.objects(),
+            view,
+            projection
+        );
 
 
 
