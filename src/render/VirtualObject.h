@@ -19,7 +19,17 @@ public:
 
     void setScale(const glm::vec3& scale);
 
-    void draw(const Shader& shader, const glm::mat4& view, const glm::mat4& projection) const;
+    void draw(const Shader& shader,
+        const glm::mat4& view,
+        const glm::mat4& projection) const;
+
+    void setLocalTransform(const glm::mat4& t) {
+        local_ = t; 
+    }
+
+    void setWorldFromMarker(const glm::mat4& m) {
+        markerToWorld_ = m; 
+    }
 
 private:
 
@@ -30,4 +40,8 @@ private:
     glm::vec3 rotation_;
     
     glm::vec3 scale_;
+
+    glm::mat4 local_ = glm::mat4(1.0f);         // relative to marker
+
+    glm::mat4 markerToWorld_ = glm::mat4(1.0f); // anchor
 };

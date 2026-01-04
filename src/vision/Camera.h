@@ -6,7 +6,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "CameraCalibration.h"
-
+#include "Pose.h"
 //output frames for rendering
 
 class Camera {
@@ -26,6 +26,13 @@ public:
     // Get the camera pose relative to world (from ArUco / SLAM)
     glm::mat4 getViewMatrix() const;
 
+    // Marker anchor transform (marker → world)
+    bool getMarkerTransform(glm::mat4& outTransform) const;
+
+    const std::vector<MarkerPose>& markerPoses() const {
+        return markerPoses_;
+    }
+
     bool hasPose() const { return hasPose_; }
 
 private:
@@ -39,19 +46,23 @@ private:
     
     CameraCalibration calib_;
     
-    glm::mat4 viewMatrix_;
+    // glm::mat4 viewMatrix_;
 
     // ArUco
     std::vector<int> markerIds_;
 
     std::vector<std::vector<cv::Point2f>> markerCorners_;
 
-    cv::Vec3d rvec_, tvec_;   // pose of marker
-
     bool hasPose_ = false;
 
-    glm::mat4 viewFromMarker_ = glm::mat4(1.0f);
+    // glm::mat4 viewFromMarker_ = glm::mat4(1.0f);
+    // Cached transforms
+    glm::mat4 viewMatrix_ = glm::mat4(1.0f);
     
+    glm::mat4 markerToWorld_ = glm::mat4(1.0f);
+
+    std::vector<MarkerPose> markerPoses_;
+
     // update viewMatrix_
     void computePoseFromMarkers();    
 };

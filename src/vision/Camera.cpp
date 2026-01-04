@@ -17,6 +17,11 @@ Camera::Camera(int index)
 
     width_  = frame_.cols;
     height_ = frame_.rows;
+
+    calib_.fx = 1000.0f;
+    calib_.fy = 1000.0f;
+    calib_.cx = width_ / 2.0f;
+    calib_.cy = height_ / 2.0f;
 }
 
 bool Camera::grabFrame() {
@@ -61,49 +66,32 @@ int Camera::height() const { return height_; }
 // }
 
 glm::mat4 Camera::getViewMatrix() const {
-    if (!hasPose_)
-        return glm::mat4(1.0f);
-
-    cv::Mat R;
-    cv::Rodrigues(rvec_, R);
-
-    glm::mat4 view(1.0f);
-
-    // Rotation
-    view[0][0] =  R.at<double>(0,0);
-    view[1][0] =  R.at<double>(0,1);
-    view[2][0] =  R.at<double>(0,2);
-
-    view[0][1] =  R.at<double>(1,0);
-    view[1][1] =  R.at<double>(1,1);
-    view[2][1] =  R.at<double>(1,2);
-
-    view[0][2] =  R.at<double>(2,0);
-    view[1][2] =  R.at<double>(2,1);
-    view[2][2] =  R.at<double>(2,2);
-
-    // Translation
-    view[3][0] = tvec_[0];
-    view[3][1] = tvec_[1];
-    view[3][2] = tvec_[2];
-
-    // Convert OpenCV → OpenGL coordinate system
-    glm::mat4 cvToGl = glm::scale(glm::mat4(1.0f), glm::vec3(1, -1, -1));
-
-    return cvToGl * glm::inverse(view);
+    return hasPose_ ? viewMatrix_ : glm::mat4(1.0f);
 }
 
+bool Camera::getMarkerTransform(glm::mat4& outTransform) const {
+    if (!hasPose_) return false;
+    outTransform = markerToWorld_;
+    return true;
+}
 
 void Camera::computePoseFromMarkers() {
+    // Need to flip back to BGR for ArUco detection
+    cv::Mat bgrFrame;
+    cv::flip(frame_, bgrFrame, 0);
+    cv::cvtColor(bgrFrame, bgrFrame, cv::COLOR_RGB2BGR);
+
     hasPose_ = false;
+    markerPoses_.clear();
 
     cv::aruco::Dictionary dict =
         cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
+    
     cv::Ptr<cv::aruco::Dictionary> dictPtr =
         cv::makePtr<cv::aruco::Dictionary>(dict);
 
     cv::aruco::detectMarkers(
-        frame_,
+        bgrFrame,
         dictPtr,
         markerCorners_,
         markerIds_
@@ -112,7 +100,10 @@ void Camera::computePoseFromMarkers() {
     if (markerIds_.empty())
         return;
 
-    float markerLength = 0.10f; // 10 cm marker (IMPORTANT: real size!)
+    // Draw detected markers
+    cv::aruco::drawDetectedMarkers(frame_, markerCorners_, markerIds_);
+    
+    float markerLength = 0.053f; // 5.3 cm printed marker TODO: add it as a parameter
 
     std::vector<cv::Vec3d> rvecs, tvecs;
 
@@ -125,26 +116,40 @@ void Camera::computePoseFromMarkers() {
         tvecs
     );
 
+    for (size_t i = 0; i < markerIds_.size(); ++i) {
+        markerPoses_.push_back({
+            markerIds_[i],
+            rvecs[i],
+            tvecs[i]
+        });
+    }
+
     // rvec_ = rvecs[0];
     // tvec_ = tvecs[0];
     // hasPose_ = true;
-    
+
+    // --- Build marker → camera matrix ---
     cv::Mat R;
     cv::Rodrigues(rvecs[0], R);
 
-    glm::mat4 view(1.0f);
+    glm::mat4 markerToCamera(1.0f);
     for (int r = 0; r < 3; r++)
         for (int c = 0; c < 3; c++)
-            view[c][r] = (float)R.at<double>(r,c);
+            markerToCamera[c][r] = (float)R.at<double>(r,c);
 
-    view[3][0] = (float)tvecs[0][0];
-    view[3][1] = (float)tvecs[0][1];
-    view[3][2] = (float)tvecs[0][2];
+    markerToCamera[3][0] = (float)tvecs[0][0];
+    markerToCamera[3][1] = (float)tvecs[0][1];
+    markerToCamera[3][2] = (float)tvecs[0][2];
 
-    // OpenCV → OpenGL fix
+    // OpenCV → OpenGL coordinate fix
     glm::mat4 cvToGl =
         glm::scale(glm::mat4(1.0f), glm::vec3(1, -1, -1));
 
-    viewFromMarker_ = glm::inverse(cvToGl * view);
+    // Camera → world (view matrix)
+    viewMatrix_ = glm::inverse(cvToGl * markerToCamera);
+
+    // Marker → world
+    markerToWorld_ = glm::inverse(viewMatrix_);
+
     hasPose_ = true;
 }

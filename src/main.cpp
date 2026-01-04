@@ -42,11 +42,20 @@ int main(){
 
     // ---------------- Vision ----------------
     Camera camera(0);
+    std::cout << "Camera initialized: " << camera.width() << "x" << camera.height() << std::endl;
 
     // ---------------- Rendering ----------------
     Renderer renderer(camera.width(), camera.height());
     Shader bgShader("aux/shaders/background.vert", "aux/shaders/background.frag");
     Shader modelShader("aux/shaders/model.vert", "aux/shaders/model.frag");
+
+
+    // glm::vec3 lightDir = glm::normalize(glm::vec3(0.3f, 1.0f, 0.5f));
+    // modelShader.use();
+    // modelShader.setVec3("lightDir", lightDir);
+    // modelShader.setVec3("baseColor", glm::vec3(0.2f, 0.8f, 0.3f));
+    // modelShader.setFloat("ambientStrength", 0.35f);
+
     modelShader.setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
     modelShader.setVec3("objectColor", glm::vec3(1.0f,0.5f,0.3f));
 
@@ -77,13 +86,26 @@ int main(){
 
 
 
-    // Add a cube in world coordinates
+    // Add a cube anchored to the ArUco marker
     auto cubeMesh = std::make_shared<CubeMesh>();
     auto cube = std::make_shared<VirtualObject>(cubeMesh);
-    cube->setPosition(glm::vec3(0,0,-1.0f));
-    cube->setScale(glm::vec3(0.3f));
+    // cube->setPosition(glm::vec3(0,0,-1.0f));
+    // cube->setScale(glm::vec3(0.3f));
+    
+    // Set up local transform relative to the marker
+    // This positions the cube 5cm above the marker center
+    glm::mat4 local(1.0f);
+    local = glm::translate(local, glm::vec3(0.0f, 0.05f, 0.0f)); // 5 cm above marker
+    local = glm::scale(local, glm::vec3(0.05f));          // 5 cm cube
+    cube->setLocalTransform(local);
+
     scene.addObject(cube);
 
+    std::cout << "Cube created and added to scene" << std::endl;
+    std::cout << "Waiting for marker detection...\n" << std::endl;
+
+    int frameCount = 0;
+    bool markerDetectedBefore = false;
 
     while (!glfwWindowShouldClose(window)) {
 
@@ -110,8 +132,6 @@ int main(){
         // );
 
 
-
-
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glm::mat4 view = camera.getViewMatrix();
         // glm::mat4 projection = buildProjectionFromIntrinsics(
@@ -128,6 +148,39 @@ int main(){
             0.1f,
             100.0f
         );
+
+        glm::mat4 markerTransform;
+
+        bool markerDetected = camera.getMarkerTransform(markerTransform);
+        
+        // Debug output every 60 frames (about once per second at 60fps)
+        // if (frameCount % 60 == 0) {
+        //     if (markerDetected) {
+        //         if (!markerDetectedBefore) {
+        //             std::cout << "✓ MARKER DETECTED! Cube should now be visible." << std::endl;
+        //             markerDetectedBefore = true;
+        //         }
+        //         // Print marker position
+        //         std::cout << "  Marker position: (" 
+        //                   << markerTransform[3][0] << ", "
+        //                   << markerTransform[3][1] << ", "
+        //                   << markerTransform[3][2] << ")" << std::endl;
+        //     } else {
+        //         if (markerDetectedBefore) {
+        //             std::cout << "✗ Marker lost. Please show the marker to the camera." << std::endl;
+        //             markerDetectedBefore = false;
+        //         } else {
+        //             std::cout << "  Searching for marker..." << std::endl;
+        //         }
+        //     }
+        // }
+
+        if (markerDetected) {
+            for (auto& obj : scene.objects()) {
+                obj->setWorldFromMarker(markerTransform);
+            }
+        }
+
         renderer.drawBackground(bgShader, cameraTex);
         renderer.drawVirtualObjects(
             modelShader, 
