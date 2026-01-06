@@ -24,7 +24,7 @@ Camera::Camera(int index)
     calib_.cy = height_ / 2.0f;
 }
 
-bool Camera::grabFrame() {
+bool Camera::grabFrame(DepthEstimator& depthEstimator) {
     if (!cap_.read(frame_)) {
         return false;
     }
@@ -35,6 +35,14 @@ bool Camera::grabFrame() {
     // Flip vertically (OpenCV top-left vs OpenGL bottom-left)
     cv::flip(frame_, frame_, 0);
     computePoseFromMarkers();
+
+    // Estimate depth each frame
+    depthEstimator.estimateDepth(
+        frame(),
+        markerCorners_,
+        0.5f  // Adjust based on marker distance
+    );
+    depthEstimator.bindDepthTexture(1);
 
     return true;
 }
@@ -51,19 +59,6 @@ const CameraCalibration& Camera::calibration() const
 int Camera::width() const { return width_; }
 
 int Camera::height() const { return height_; }
-
-// glm::mat4 Camera::getViewMatrix() const {
-//     // Identity = camera at origin, no rotation
-//     return glm::mat4(1.0f);
-// }
-
-// glm::mat4 Camera::getViewMatrix() const {
-//     return glm::lookAt(
-//         glm::vec3(0,0,0),
-//         glm::vec3(0,0,-1),
-//         glm::vec3(0,1,0)
-//     );
-// }
 
 glm::mat4 Camera::getViewMatrix() const {
     return hasPose_ ? viewMatrix_ : glm::mat4(1.0f);

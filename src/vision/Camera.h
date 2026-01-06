@@ -6,6 +6,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "CameraCalibration.h"
+#include "DepthEstimator.h"
 #include "Pose.h"
 //output frames for rendering
 
@@ -13,7 +14,7 @@ class Camera {
 public:
     Camera(int index = 0);
     
-    bool grabFrame();
+    bool grabFrame(DepthEstimator& depthEstimator);
     
     const cv::Mat& frame() const;
 
@@ -47,7 +48,7 @@ private:
     CameraCalibration calib_;
     
     // glm::mat4 viewMatrix_;
-
+    
     // ArUco
     std::vector<int> markerIds_;
 

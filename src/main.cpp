@@ -6,6 +6,7 @@
 
 #include "vision/Camera.h"
 #include "vision/LightingEstimator.h"
+#include "vision/DepthEstimator.h"
 #include "render/CameraIntrinsics.h"
 #include "render/Texture2D.h"
 #include "render/Shader.h"
@@ -44,11 +45,12 @@ int main(){
     // ---------------- Vision ----------------
     Camera camera(0);
     std::cout << "Camera initialized: " << camera.width() << "x" << camera.height() << std::endl;
+    DepthEstimator depthEstimator(camera.width(), camera.height(), "marker-based");
 
     // ---------------- Rendering ----------------
     Renderer renderer(camera.width(), camera.height());
     Shader bgShader("aux/shaders/background.vert", "aux/shaders/background.frag");
-    Shader modelShader("aux/shaders/model_realistic.vert", "aux/shaders/model_realistic.frag");
+    Shader modelShader("aux/shaders/model_occlusion.vert", "aux/shaders/model_occlusion.frag");
 
     // metallic lighting
     modelShader.setFloat("specularStrength", 1.0f);
@@ -117,7 +119,7 @@ int main(){
 
     while (!glfwWindowShouldClose(window)) {
 
-        camera.grabFrame();
+        camera.grabFrame(depthEstimator);
         cameraTex.update(camera.frame().data);
 
 
@@ -190,12 +192,18 @@ int main(){
         }
 
         auto lighting = lightingEstimator.estimateLighting(camera.frame());
+        // lighting related
         modelShader.setVec3("lightDir", lighting.lightDirection);
         modelShader.setFloat("ambientStrength", 0.3f + lighting.brightness * 0.2f);
         modelShader.setFloat("roomBrightness", lighting.brightness);
         modelShader.setVec3("ambientColor", lighting.ambientColor);
         modelShader.setFloat("specularStrength", 0.5f);
         modelShader.setFloat("shininess", 32.0f);
+        // occlusion related
+        modelShader.setInt("depthTexture", 1);
+        modelShader.setFloat("occlusionEnabled", 1.0f);
+        modelShader.setFloat("occlusionThreshold", 0.02f);
+
         modelShader.setVec3("objectColor", glm::vec3(1.0f,0.5f,0.3f));
 
         renderer.drawBackground(bgShader, cameraTex);
