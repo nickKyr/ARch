@@ -5,6 +5,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "vision/Camera.h"
+#include "vision/LightingEstimator.h"
 #include "render/CameraIntrinsics.h"
 #include "render/Texture2D.h"
 #include "render/Shader.h"
@@ -47,17 +48,23 @@ int main(){
     // ---------------- Rendering ----------------
     Renderer renderer(camera.width(), camera.height());
     Shader bgShader("aux/shaders/background.vert", "aux/shaders/background.frag");
-    Shader modelShader("aux/shaders/model.vert", "aux/shaders/model.frag");
+    Shader modelShader("aux/shaders/model_realistic.vert", "aux/shaders/model_realistic.frag");
 
+    // metallic lighting
+    modelShader.setFloat("specularStrength", 1.0f);
+    modelShader.setFloat("shininess", 128.0f);
+    // matte lighting (cardboard, paper)
+    // modelShader.setFloat("specularStrength", 0.1f);
+    // modelShader.setFloat("shininess", 4.0f);
+    // glossy lighting (plastic)
+    // modelShader.setFloat("specularStrength", 0.5f);
+    // modelShader.setFloat("shininess", 32.0f);
 
     // glm::vec3 lightDir = glm::normalize(glm::vec3(0.3f, 1.0f, 0.5f));
     // modelShader.use();
     // modelShader.setVec3("lightDir", lightDir);
     // modelShader.setVec3("baseColor", glm::vec3(0.2f, 0.8f, 0.3f));
     // modelShader.setFloat("ambientStrength", 0.35f);
-
-    modelShader.setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
-    modelShader.setVec3("objectColor", glm::vec3(1.0f,0.5f,0.3f));
 
     Texture2D cameraTex(camera.width(), camera.height());
     // Renderer renderer;
@@ -106,6 +113,7 @@ int main(){
 
     int frameCount = 0;
     bool markerDetectedBefore = false;
+    LightingEstimator lightingEstimator;
 
     while (!glfwWindowShouldClose(window)) {
 
@@ -180,6 +188,15 @@ int main(){
                 obj->setWorldFromMarker(markerTransform);
             }
         }
+
+        auto lighting = lightingEstimator.estimateLighting(camera.frame());
+        modelShader.setVec3("lightDir", lighting.lightDirection);
+        modelShader.setFloat("ambientStrength", 0.3f + lighting.brightness * 0.2f);
+        modelShader.setFloat("roomBrightness", lighting.brightness);
+        modelShader.setVec3("ambientColor", lighting.ambientColor);
+        modelShader.setFloat("specularStrength", 0.5f);
+        modelShader.setFloat("shininess", 32.0f);
+        modelShader.setVec3("objectColor", glm::vec3(1.0f,0.5f,0.3f));
 
         renderer.drawBackground(bgShader, cameraTex);
         renderer.drawVirtualObjects(
