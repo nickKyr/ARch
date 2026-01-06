@@ -6,7 +6,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "CameraCalibration.h"
-#include "DepthEstimator.h"
 #include "Pose.h"
 //output frames for rendering
 
@@ -14,7 +13,7 @@ class Camera {
 public:
     Camera(int index = 0);
     
-    bool grabFrame(DepthEstimator& depthEstimator);
+    bool grabFrame();
     
     const cv::Mat& frame() const;
 
@@ -35,6 +34,10 @@ public:
     }
 
     bool hasPose() const { return hasPose_; }
+
+    const std::vector<std::vector<cv::Point2f>>& markerCorners() const {
+        return markerCorners_;
+    }
 
 private:
     cv::VideoCapture cap_;
@@ -57,6 +60,7 @@ private:
     bool hasPose_ = false;
 
     // glm::mat4 viewFromMarker_ = glm::mat4(1.0f);
+
     // Cached transforms
     glm::mat4 viewMatrix_ = glm::mat4(1.0f);
     

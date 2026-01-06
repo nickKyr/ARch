@@ -24,25 +24,16 @@ Camera::Camera(int index)
     calib_.cy = height_ / 2.0f;
 }
 
-bool Camera::grabFrame(DepthEstimator& depthEstimator) {
+bool Camera::grabFrame() {
     if (!cap_.read(frame_)) {
         return false;
     }
-
     // Convert BGR to RGB
     cv::cvtColor(frame_, frame_, cv::COLOR_BGR2RGB);
 
     // Flip vertically (OpenCV top-left vs OpenGL bottom-left)
     cv::flip(frame_, frame_, 0);
     computePoseFromMarkers();
-
-    // Estimate depth each frame
-    depthEstimator.estimateDepth(
-        frame(),
-        markerCorners_,
-        0.5f  // Adjust based on marker distance
-    );
-    depthEstimator.bindDepthTexture(1);
 
     return true;
 }

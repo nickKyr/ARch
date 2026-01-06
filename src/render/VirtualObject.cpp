@@ -37,7 +37,7 @@ void VirtualObject::draw(const Shader& shader,
         t,  // Rotate based on time
         glm::vec3(0, 1, 0)  // Rotate around Y axis
     );
-    
+
     // Apply user-defined rotations
     glm::mat4 rotX = glm::rotate(glm::mat4(1.0f), rotation_.x, glm::vec3(1,0,0));
     glm::mat4 rotY = glm::rotate(glm::mat4(1.0f), rotation_.y, glm::vec3(0,1,0));
@@ -53,11 +53,11 @@ void VirtualObject::draw(const Shader& shader,
     glm::mat4 model = markerToWorld_ * localTransform;
 
 
-    shader.use();
+    // shader.use();
     shader.setMat4("model", model);
-    shader.setMat4("view", view);
-    shader.setMat4("projection", projection);
-    shader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
+    // shader.setMat4("view", view);
+    // shader.setMat4("projection", projection);
+    // shader.setVec3("lightDir", glm::vec3(-0.3f, -1.0f, -0.2f));
 
     // glm::vec3 lightDir = glm::normalize(glm::vec3(0.3f, 1.0f, 0.5f));
     // shader.setVec3("lightDir", lightDir);

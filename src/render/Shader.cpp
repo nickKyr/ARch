@@ -67,6 +67,7 @@ void Shader::setFloat(const std::string& name, float value) const {
 unsigned int Shader::compileShader(
     unsigned int type, 
     const std::string& source) {
+        
     unsigned int shader = glCreateShader(type);
     const char* src = source.c_str();
     glShaderSource(shader, 1, &src, nullptr);

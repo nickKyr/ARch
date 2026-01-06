@@ -12,7 +12,7 @@ void Renderer::drawBackground(
     const Texture2D& texture) {
     glDisable(GL_DEPTH_TEST);
 
-    shader.use();
+    // shader.use();
     texture.bind(0);
     shader.setInt("cameraTex", 0);
 
@@ -21,6 +21,7 @@ void Renderer::drawBackground(
     glEnable(GL_DEPTH_TEST);
 }
 
+// TODO: USE IT, NOT USED CURRENTLY
 void Renderer::drawMesh(
     const Shader& shader,
     const Mesh& mesh,
@@ -37,7 +38,6 @@ void Renderer::drawMesh(
     shader.setVec3("lightDir", lightDir);
     shader.setVec3("baseColor", glm::vec3(0.2f, 0.8f, 0.3f));
     shader.setFloat("ambientStrength", 0.35f);
-
 
     mesh.draw();
 }
