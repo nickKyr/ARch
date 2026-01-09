@@ -19,7 +19,6 @@ void VirtualObject::setScale(const glm::vec3& scale) {
     scale_ = scale;
 }
 
-
 void VirtualObject::draw(const Shader& shader,
                         const glm::mat4& view,
                         const glm::mat4& projection) const {

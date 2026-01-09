@@ -28,6 +28,7 @@ add_executable(ARch
     src/render/Texture2D.cpp
     src/render/VirtualObject.cpp
     src/scene/Scene.cpp
+    tests/OcclusionDebugger.h
 )
 
 target_link_libraries(ARch

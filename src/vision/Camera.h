@@ -26,7 +26,7 @@ public:
     // Get the camera pose relative to world (from ArUco / SLAM)
     glm::mat4 getViewMatrix() const;
 
-    // Marker anchor transform (marker → world)
+    // Marker anchor transform (marker to world)
     bool getMarkerTransform(glm::mat4& outTransform) const;
 
     const std::vector<MarkerPose>& markerPoses() const {

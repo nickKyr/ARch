@@ -12,6 +12,7 @@
 #include "render/Renderer.h"
 #include "render/CubeMesh.h"
 #include "scene/Scene.h"
+#include "../tests/OcclusionDebugger.h"
 
 int main(){
     // ---------------- GLFW ----------------
@@ -73,6 +74,7 @@ int main(){
     // Control variables
     bool occlusionEnabled = true;
     float occlusionThreshold = 0.02f;
+    bool showDepthDebug = true;
     int frameCount = 0;
     bool markerDetectedBefore = false;
 
@@ -173,13 +175,12 @@ int main(){
         modelShader.setVec3("ambientColor", lighting.ambientColor);
         
         // Set material properties (glossy plastic)
-        modelShader.setFloat("specularStrength", 0.5f);
-        modelShader.setFloat("shininess", 32.0f);
+        // modelShader.setFloat("specularStrength", 0.5f);
+        // modelShader.setFloat("shininess", 32.0f);
         
-        // Uncomment for different materials:
         // Metallic:
-        // modelShader.setFloat("specularStrength", 1.0f);
-        // modelShader.setFloat("shininess", 128.0f);
+        modelShader.setFloat("specularStrength", 1.0f);
+        modelShader.setFloat("shininess", 128.0f);
         // Matte (cardboard):
         // modelShader.setFloat("specularStrength", 0.1f);
         // modelShader.setFloat("shininess", 4.0f);
@@ -197,7 +198,33 @@ int main(){
         
         // Draw the virtual objects
         renderer.drawVirtualObjects(modelShader, scene.objects(), view, projection);
-        
+    
+        if (showDepthDebug) {
+            glm::mat4 cubeLocal = scene.objects()[0]->getLocalTransform();
+            glm::mat4 cubeWorld = markerTransform * cubeLocal;
+            glm::vec3 cubePosition = glm::vec3(cubeWorld[3]);
+
+            // OcclusionDebugger::visualizeDepthWithObject(
+            //     depthEstimator.getDepthMap(),
+            //     cubePosition,
+            //     view,
+            //     projection,
+            //     camera.width(),
+            //     camera.height()
+            // );
+
+            std::vector<glm::vec3> objPositions = {cubePosition};
+
+            OcclusionDebugger::visualizeSideBySide(
+                camera.frame(),
+                depthEstimator.getDepthMap(),
+                objPositions,
+                view,
+                projection
+            );
+
+        }
+
         // ========================================
         // PHASE 4: PRESENT
         // ========================================
