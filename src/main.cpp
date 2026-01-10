@@ -210,18 +210,29 @@ int main(){
             //     view,
             //     projection,
             //     camera.width(),
-            //     camera.height()
+            //     camera.height(),
+            //     true
             // );
 
-            std::vector<glm::vec3> objPositions = {cubePosition};
 
+            std::vector<glm::vec3> objPositions = {cubePosition};
             OcclusionDebugger::visualizeSideBySide(
                 camera.frame(),
                 depthEstimator.getDepthMap(),
                 objPositions,
                 view,
-                projection
+                projection,
+                true
             );
+
+
+            // cv::Mat highlighted = OcclusionDebugger::highlightOcclusionRegions(
+            //     camera.frame(),
+            //     depthEstimator.getDepthMap(),
+            //     0.02f,
+            //     true
+            // );s
+            // cv::imshow("Occlusion Regions", highlighted);
 
         }
 
