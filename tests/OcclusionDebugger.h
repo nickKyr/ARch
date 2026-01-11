@@ -233,7 +233,6 @@ public:
         bool flipVertical = false
     ) {
         cv::Mat output;
-        cv::flip(cameraFrame, cameraFrame, 0);
         cv::cvtColor(cameraFrame, output, cv::COLOR_RGB2BGR);
         
         // Create overlay showing occlusion regions
@@ -242,19 +241,19 @@ public:
         for (int y = 0; y < depthMap.rows; y += 10) {
             for (int x = 0; x < depthMap.cols; x += 10) {
                 float depth = depthMap.at<float>(y, x);
-                y = flipVertical ? (depthMap.rows - 1 - y) : y;
+                int displayY = flipVertical ? (depthMap.rows - 1 - y) : y;
                 
                 // If depth indicates "close" object (high occlusion potential)
                 if (depth < 0.4f) {  // Close to camera
-                    cv::circle(overlay, cv::Point(x, y), 5, 
+                    cv::circle(overlay, cv::Point(x, displayY), 5, 
                     cv::Scalar(0, 0, 255), -1);  // Red = occludes
                 } else if (depth < 0.7f) {  // Mid-range
-                    cv::circle(overlay, cv::Point(x, y), 5, 
+                    cv::circle(overlay, cv::Point(x, displayY), 5, 
                     cv::Scalar(0, 255, 255), -1);  // Yellow = might occlude
                 }
             }
         }
-        
+          
         // Blend overlay with original
         cv::addWeighted(output, 0.7, overlay, 0.3, 0, output);
         

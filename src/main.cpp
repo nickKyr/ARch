@@ -158,6 +158,26 @@ int main(){
         // TODO: move all of them in Renderer::drawMesh?
         modelShader.use();  // ← Fixed: Call BEFORE setting uniforms
         
+
+        // debug
+        // GLint loc = glGetUniformLocation(modelShader.getID(), "occlusionEnabled");
+        // std::cout << "occlusionEnabled location: " << loc << std::endl;
+
+        // loc = glGetUniformLocation(modelShader.getID(), "depthTexture");
+        // std::cout << "depthTexture location: " << loc << std::endl;
+
+        // // Check texture
+        // GLuint texID = depthEstimator.getDepthTexture();
+        // std::cout << "Depth texture ID: " << texID << std::endl;
+
+        // if (loc == -1) {
+        //     std::cout << "❌ Uniform not found in shader!" << std::endl;
+        // }
+        // if (texID == 0) {
+        //     std::cout << "❌ Depth texture not created!" << std::endl;
+        // }
+
+
         // Bind depth texture for occlusion
         if (occlusionEnabled) {
             depthEstimator.bindDepthTexture(1);
@@ -204,16 +224,15 @@ int main(){
             glm::mat4 cubeWorld = markerTransform * cubeLocal;
             glm::vec3 cubePosition = glm::vec3(cubeWorld[3]);
 
-            // OcclusionDebugger::visualizeDepthWithObject(
-            //     depthEstimator.getDepthMap(),
-            //     cubePosition,
-            //     view,
-            //     projection,
-            //     camera.width(),
-            //     camera.height(),
-            //     true
-            // );
-
+            OcclusionDebugger::visualizeDepthWithObject(
+                depthEstimator.getDepthMap(),
+                cubePosition,
+                view,
+                projection,
+                camera.width(),
+                camera.height(),
+                true
+            );
 
             std::vector<glm::vec3> objPositions = {cubePosition};
             OcclusionDebugger::visualizeSideBySide(
@@ -225,14 +244,44 @@ int main(){
                 true
             );
 
+            // if (frameCount % 30 == 0) {  // Every 30 frames
+            //     // 1. Check marker
+            //     glm::mat4 markerTransform;
+            //     if (camera.getMarkerTransform(markerTransform)) {
+            //         std::cout << "✓ Marker detected" << std::endl;
+                    
+            //         // 2. Check cube position
+            //         if (!scene.objects().empty()) {
+            //             glm::vec3 cubePos = scene.objects()[0]->getWorldPosition();
+            //             std::cout << "  Cube at: (" << cubePos.x << ", " 
+            //                     << cubePos.y << ", " << cubePos.z << ")" << std::endl;
+            //         }
+                    
+            //         // 3. Check depth map
+            //         const cv::Mat& depthMap = depthEstimator.getDepthMap();
+            //         double minD, maxD;
+            //         cv::minMaxLoc(depthMap, &minD, &maxD);
+            //         std::cout << "  Depth range: " << minD << " - " << maxD << std::endl;
+            //         glm::vec3 cubePos = scene.objects()[0]->getWorldPosition();
 
-            // cv::Mat highlighted = OcclusionDebugger::highlightOcclusionRegions(
-            //     camera.frame(),
-            //     depthEstimator.getDepthMap(),
-            //     0.02f,
-            //     true
-            // );s
-            // cv::imshow("Occlusion Regions", highlighted);
+            //         glm::vec4 viewSpace = view * glm::vec4(cubePos, 1.0f);
+            //         float virtualDepth = -viewSpace.z;
+            //         float normalized = (virtualDepth - 0.1f) / 4.9f;
+
+            //         std::cout << "  Virtual depth: " << virtualDepth << " → normalized: " << normalized << std::endl;
+            //     } else {
+            //         std::cout << "✗ No marker - show marker to camera!" << std::endl;
+            //     }
+            // }
+
+
+            cv::Mat highlighted = OcclusionDebugger::highlightOcclusionRegions(
+                camera.frame(),
+                depthEstimator.getDepthMap(),
+                0.02f,
+                true
+            );
+            cv::imshow("Occlusion Regions", highlighted);
 
         }
 

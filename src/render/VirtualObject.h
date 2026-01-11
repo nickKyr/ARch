@@ -26,13 +26,18 @@ public:
     void setLocalTransform(const glm::mat4& t) {
         local_ = t; 
     }
-    
+
     const glm::mat4& getLocalTransform() const {
         return local_;
     }
 
     void setWorldFromMarker(const glm::mat4& m) {
         markerToWorld_ = m; 
+    }
+    
+    glm::vec3 getWorldPosition() const {
+        glm::mat4 worldTransform = markerToWorld_ * local_;
+        return glm::vec3(worldTransform[3]);  // Extract position from matrix
     }
 
 private:

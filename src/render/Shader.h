@@ -25,6 +25,8 @@ public:
 
     void setVec3(const std::string& name, const glm::vec3& value) const;
 
+    int getID() const { return id; }
+    
 private:
 
     unsigned int id; // OpenGL shader program ID
