@@ -13,8 +13,23 @@
 #include "render/CubeMesh.h"
 #include "scene/Scene.h"
 #include "../tests/OcclusionDebugger.h"
+#include "../tests/mainDebugger.h"
 
-int main(){
+bool DEBUG_MODE = false;
+
+int main(int argc, char* argv[]){
+
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--debug" || arg == "-d") {
+            DEBUG_MODE = true;
+        }
+    }
+
+    if (DEBUG_MODE) {
+        std::cout << "[DEBUG] Debug mode enabled\n";
+    }
+
     // ---------------- GLFW ----------------
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -46,14 +61,16 @@ int main(){
     std::cout << "Camera initialized: " << camera.width() << "x" << camera.height() << std::endl;
     
     // Create depth estimator SEPARATELY (not passed to camera)
-    DepthEstimator depthEstimator(camera.width(), camera.height(), "marker-based");
+    DepthEstimator depthEstimator(camera.width(), camera.height(), "edge-based");
     LightingEstimator lightingEstimator;
 
     // ---------------- Rendering ----------------
     Renderer renderer(camera.width(), camera.height());
     Shader bgShader("aux/shaders/background.vert", "aux/shaders/background.frag");
     Shader modelShader("aux/shaders/model_occlusion.vert", "aux/shaders/model_occlusion.frag");
-
+    
+    if (DEBUG_MODE) { checkShaderUniform(modelShader); }
+    
     Texture2D cameraTex(camera.width(), camera.height());
     Scene scene;
 
@@ -74,7 +91,6 @@ int main(){
     // Control variables
     bool occlusionEnabled = true;
     float occlusionThreshold = 0.02f;
-    bool showDepthDebug = true;
     int frameCount = 0;
     bool markerDetectedBefore = false;
 
@@ -114,25 +130,19 @@ int main(){
         glm::mat4 markerTransform;
         bool markerDetected = camera.getMarkerTransform(markerTransform);
         
-        // Debug output every 60 frames
-        if (frameCount % 60 == 0) {
-            if (markerDetected) {
-                if (!markerDetectedBefore) {
-                    std::cout << "✓ MARKER DETECTED! Cube should now be visible." << std::endl;
-                    markerDetectedBefore = true;
-                }
-                std::cout << "  Marker position: (" 
-                          << markerTransform[3][0] << ", "
-                          << markerTransform[3][1] << ", "
-                          << markerTransform[3][2] << ")" << std::endl;
-            } else {
-                if (markerDetectedBefore) {
-                    std::cout << "✗ Marker lost. Please show the marker to the camera." << std::endl;
-                    markerDetectedBefore = false;
-                } else {
-                    std::cout << "  Searching for marker..." << std::endl;
-                }
-            }
+        if (DEBUG_MODE) {
+            checkDepthComparison(
+                camera,
+                scene,
+                depthEstimator,
+                view,
+                projection,
+                markerTransform,
+                frameCount,
+                markerDetected,
+                markerDetectedBefore,
+                occlusionThreshold
+            );
         }
         
         // Update object transforms based on marker
@@ -157,33 +167,16 @@ int main(){
         // --- Draw Virtual Objects ---
         // TODO: move all of them in Renderer::drawMesh?
         modelShader.use();  // ← Fixed: Call BEFORE setting uniforms
-        
-
-        // debug
-        // GLint loc = glGetUniformLocation(modelShader.getID(), "occlusionEnabled");
-        // std::cout << "occlusionEnabled location: " << loc << std::endl;
-
-        // loc = glGetUniformLocation(modelShader.getID(), "depthTexture");
-        // std::cout << "depthTexture location: " << loc << std::endl;
-
-        // // Check texture
-        // GLuint texID = depthEstimator.getDepthTexture();
-        // std::cout << "Depth texture ID: " << texID << std::endl;
-
-        // if (loc == -1) {
-        //     std::cout << "❌ Uniform not found in shader!" << std::endl;
-        // }
-        // if (texID == 0) {
-        //     std::cout << "❌ Depth texture not created!" << std::endl;
-        // }
-
+        modelShader.setVec2("resolution", glm::vec2(camera.width(), camera.height()));
 
         // Bind depth texture for occlusion
         if (occlusionEnabled) {
             depthEstimator.bindDepthTexture(1);
             modelShader.setInt("depthTexture", 1);
         }
-        
+
+        if (DEBUG_MODE) { checkDepthTexture(frameCount, depthEstimator); }
+
         // Set occlusion uniforms
         modelShader.setFloat("occlusionEnabled", occlusionEnabled ? 1.0f : 0.0f);
         modelShader.setFloat("occlusionThreshold", occlusionThreshold);
@@ -215,11 +208,8 @@ int main(){
         // Set matrices
         modelShader.setMat4("view", view);
         modelShader.setMat4("projection", projection);
-        
-        // Draw the virtual objects
-        renderer.drawVirtualObjects(modelShader, scene.objects(), view, projection);
-    
-        if (showDepthDebug) {
+
+        if (DEBUG_MODE) {
             glm::mat4 cubeLocal = scene.objects()[0]->getLocalTransform();
             glm::mat4 cubeWorld = markerTransform * cubeLocal;
             glm::vec3 cubePosition = glm::vec3(cubeWorld[3]);
@@ -244,37 +234,16 @@ int main(){
                 true
             );
 
-            // if (frameCount % 30 == 0) {  // Every 30 frames
-            //     // 1. Check marker
-            //     glm::mat4 markerTransform;
-            //     if (camera.getMarkerTransform(markerTransform)) {
-            //         std::cout << "✓ Marker detected" << std::endl;
-                    
-            //         // 2. Check cube position
-            //         if (!scene.objects().empty()) {
-            //             glm::vec3 cubePos = scene.objects()[0]->getWorldPosition();
-            //             std::cout << "  Cube at: (" << cubePos.x << ", " 
-            //                     << cubePos.y << ", " << cubePos.z << ")" << std::endl;
-            //         }
-                    
-            //         // 3. Check depth map
-            //         const cv::Mat& depthMap = depthEstimator.getDepthMap();
-            //         double minD, maxD;
-            //         cv::minMaxLoc(depthMap, &minD, &maxD);
-            //         std::cout << "  Depth range: " << minD << " - " << maxD << std::endl;
-            //         glm::vec3 cubePos = scene.objects()[0]->getWorldPosition();
-
-            //         glm::vec4 viewSpace = view * glm::vec4(cubePos, 1.0f);
-            //         float virtualDepth = -viewSpace.z;
-            //         float normalized = (virtualDepth - 0.1f) / 4.9f;
-
-            //         std::cout << "  Virtual depth: " << virtualDepth << " → normalized: " << normalized << std::endl;
-            //     } else {
-            //         std::cout << "✗ No marker - show marker to camera!" << std::endl;
-            //     }
-            // }
-
-
+            checkOcclusionStatus(
+                frameCount, 
+                modelShader, 
+                camera, 
+                scene, 
+                depthEstimator, 
+                view, 
+                occlusionEnabled, 
+                occlusionThreshold
+            );
             cv::Mat highlighted = OcclusionDebugger::highlightOcclusionRegions(
                 camera.frame(),
                 depthEstimator.getDepthMap(),
@@ -284,6 +253,10 @@ int main(){
             cv::imshow("Occlusion Regions", highlighted);
 
         }
+
+
+        // Draw the virtual objects
+        renderer.drawVirtualObjects(modelShader, scene.objects(), view, projection);
 
         // ========================================
         // PHASE 4: PRESENT

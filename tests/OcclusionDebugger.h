@@ -3,17 +3,17 @@
 #include <glm/glm.hpp>
 #include <iostream>
 
-/**
- * OcclusionDebugger - Visualize and debug occlusion behavior
- * Shows you exactly where objects are and why occlusion happens/doesn't happen
- */
+/*
+ OcclusionDebugger - Visualize and debug occlusion behavior
+ Shows you exactly where objects are and why occlusion happens/doesn't happen
+*/
 class OcclusionDebugger {
 public:
     
-    /**
-     * Method 1: Show depth map with object overlay
-     * Visualize the estimated depth alongside where your virtual object is
-     */
+    /*
+     Method 1: Show depth map with object overlay
+     Visualize the estimated depth alongside where your virtual object is
+    */
     static void visualizeDepthWithObject(
         const cv::Mat& depthMap,
         const glm::vec3& objectWorldPos,
@@ -223,8 +223,9 @@ public:
         }
     }
     
-    /**
-     * Method 4: Draw bounding box around where object would be occluded
+    /*
+     Method 4: Draw bounding box around where object would be occluded
+     Colour pixels based on occlusion on top of the camera stream.
      */
     static cv::Mat highlightOcclusionRegions(
         const cv::Mat& cameraFrame,
