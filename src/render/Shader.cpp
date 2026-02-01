@@ -53,6 +53,14 @@ void Shader::setVec3(const std::string& name,
     );
 }
 
+void Shader::setVec2(const std::string& name,
+                     const glm::vec2& v) const {
+    glUniform2fv(
+        glGetUniformLocation(id, name.c_str()),
+        1, &v[0]
+    );
+}
+
 void Shader::setInt(const std::string& name, int value) const {
     glUniform1i(
         glGetUniformLocation(id, name.c_str()),
