@@ -86,3 +86,15 @@ Run the executable:
 ```
 ./build/ARch
 ```
+
+To synchronize the basic functionality with the public repo:
+- Do once; connect public dir of current repo with arch_public repo: 
+```
+git remote add public git@gitlab.com:NikolausK/arch_public.git
+```
+- Manually update the files needed inside the public dir
+- Synchronize between ARch/pubic and ARch_public repos:
+The second public is the nickname of arch_public
+```
+git subtree push --prefix=public public main
+```
