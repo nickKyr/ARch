@@ -163,8 +163,9 @@ Run the executable:
 ```
 git remote add public git@gitlab.com:NikolausK/arch_public.git
 ```
-- Manually update the files needed inside the public dir
-- Synchronize between ARch/pubic and ARch_public repos:
+- Manually update the files needed inside the public dir of the private repo.
+- Git commit for the public file (it will be sent only to the public repo)
+- Push the subtree to the public repo:
 The second public is the nickname of arch_public
 ```
 git subtree push --prefix=public public main
