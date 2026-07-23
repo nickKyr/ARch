@@ -53,13 +53,29 @@ void Shader::setVec3(const std::string& name,
     );
 }
 
+void Shader::setVec2(const std::string& name,
+                     const glm::vec2& v) const {
+    glUniform2fv(
+        glGetUniformLocation(id, name.c_str()),
+        1, &v[0]
+    );
+}
+
 void Shader::setInt(const std::string& name, int value) const {
     glUniform1i(
         glGetUniformLocation(id, name.c_str()),
         value
     );
 }
-unsigned int Shader::compileShader(unsigned int type, const std::string& source) {
+
+void Shader::setFloat(const std::string& name, float value) const {
+    glUniform1f(glGetUniformLocation(id, name.c_str()), value);
+}
+
+unsigned int Shader::compileShader(
+    unsigned int type, 
+    const std::string& source) {
+        
     unsigned int shader = glCreateShader(type);
     const char* src = source.c_str();
     glShaderSource(shader, 1, &src, nullptr);
@@ -72,7 +88,6 @@ unsigned int Shader::compileShader(unsigned int type, const std::string& source)
         glGetShaderInfoLog(shader, 512, nullptr, log);
         std::cerr << "Shader compilation error:\n" << log << std::endl;
     }
-
     return shader;
 }
 
