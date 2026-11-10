@@ -383,8 +383,8 @@ public:
     }
     
 private:
-    static cv::Mat depthMap_;
-    static bool flipVertical_;
+    inline static cv::Mat depthMap_;
+    inline static bool flipVertical_ = false;
     
     static void onMouse(int event, int x, int y, int flags, void* userdata) {
         if (event == cv::EVENT_MOUSEMOVE || event == cv::EVENT_LBUTTONDOWN) {
@@ -398,6 +398,3 @@ private:
         }
     }
 };
-
-cv::Mat MouseDepthSampler::depthMap_;
-bool MouseDepthSampler::flipVertical_ = false;

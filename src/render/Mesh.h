@@ -8,8 +8,11 @@ Draws geometry
 
 class Mesh {
 public:
+    Mesh() = default;
     
-    // Mesh();
+    Mesh(const Mesh&) = delete;
+    
+    Mesh& operator=(const Mesh&) = delete;
     
     virtual ~Mesh();
 

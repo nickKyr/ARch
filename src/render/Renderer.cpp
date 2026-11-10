@@ -1,7 +1,5 @@
 #include "Renderer.h"
 
-Renderer::Renderer() {}
-
 Renderer::Renderer(int width, int height)
 : width_(width), height_(height) {}
 

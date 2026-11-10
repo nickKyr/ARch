@@ -12,6 +12,11 @@ public:
 
     Shader(const std::string& vertexPath,
            const std::string& fragmentPath);
+    
+    // Owns a GL program: copying would delete it twice
+    Shader(const Shader&) = delete;
+
+    Shader& operator=(const Shader&) = delete;
 
     ~Shader();
 
@@ -31,9 +36,10 @@ public:
     
 private:
 
-    unsigned int id; // OpenGL shader program ID
+    unsigned int id = 0; // OpenGL shader program ID
 
-    unsigned int compileShader(unsigned int type, const std::string& source);
+    unsigned int compileShader(unsigned int type, const std::string& source,
+                               const std::string& path);
     
     std::string loadFile(const std::string& path) const;
 };

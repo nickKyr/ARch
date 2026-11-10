@@ -1,4 +1,6 @@
-#include<stdio.h>
+#pragma once
+#include <memory>
+#include <vector>
 #include "../render/VirtualObject.h"
 
 class Scene {

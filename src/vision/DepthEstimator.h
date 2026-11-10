@@ -32,6 +32,10 @@ public:
                   << ", depth estimation method: " << depthEstimationMethod_ << std::endl;
     }
     
+    DepthEstimator(const DepthEstimator&) = delete;
+    
+    DepthEstimator& operator=(const DepthEstimator&) = delete;
+
     ~DepthEstimator() {
         glDeleteTextures(1, &depthTexture_);
     }
@@ -241,7 +245,7 @@ private:
 
     cv::Mat depthMap_;
 
-    GLuint depthTexture_;
+    GLuint depthTexture_ = 0;
     
     //- enum for depth estimation methods
     enum class depthEstim{

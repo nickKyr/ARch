@@ -9,6 +9,10 @@ Texture2D::Texture2D(int w, int h) : width_(w), height_(h) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 }
 
+Texture2D::~Texture2D() {
+    glDeleteTextures(1, &id_);
+}
+
 void Texture2D::update(const unsigned char* data) {
     glBindTexture(GL_TEXTURE_2D, id_);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // RGB rows aren't always 4-byte aligned

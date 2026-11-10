@@ -90,7 +90,7 @@ int main(int argc, char* argv[]){
         
         // Set up local transform relative to the marker
         glm::mat4 local(1.0f);
-            local = glm::translate(local, glm::vec3(0.0f, 0.025f, 0.0f)); // half-edge up: cube rests on the marker
+        local = glm::translate(local, glm::vec3(0.0f, 0.025f, 0.0f)); // half-edge up: cube rests on the marker
         local = glm::scale(local, glm::vec3(0.05f));                  // 5cm edge cube
         cube->setLocalTransform(local);
         scene.addObject(cube);
@@ -111,11 +111,11 @@ int main(int argc, char* argv[]){
             // PHASE 1: INPUT & PROCESSING (No OpenGL calls)
             // ========================================
             
-            // 1. Capture frame from camera (ONLY captures, no depth estimation)
             if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
 
+            // 1. Capture frame from camera (ONLY captures, no depth estimation)
             if (!camera.grabFrame()) {   // dropped frame: skip it instead of using stale data
                 glfwPollEvents();
                 continue;

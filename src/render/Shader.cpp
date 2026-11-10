@@ -3,22 +3,22 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <stdexcept>
+#include <algorithm>
 
 Shader::Shader(const std::string& vsPath,
                const std::string& fsPath) {
-    std::string vsCode = loadFile(vsPath);
-    std::string fsCode = loadFile(fsPath);
+    const std::string vsCode = loadFile(vsPath);
+    const std::string fsCode = loadFile(fsPath);
 
-    const char* vsrc = vsCode.c_str();
-    const char* fsrc = fsCode.c_str();
-
-    GLuint vs = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vs, 1, &vsrc, nullptr);
-    glCompileShader(vs);
-
-    GLuint fs = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fs, 1, &fsrc, nullptr);
-    glCompileShader(fs);
+    GLuint vs = compileShader(GL_VERTEX_SHADER, vsCode, vsPath);
+    GLuint fs = 0;
+    try {
+        fs = compileShader(GL_FRAGMENT_SHADER, fsCode, fsPath);
+    } catch (...) {
+        glDeleteShader(vs);
+        throw;
+    }
 
     id = glCreateProgram();
     glAttachShader(id, vs);
@@ -27,6 +27,17 @@ Shader::Shader(const std::string& vsPath,
 
     glDeleteShader(vs);
     glDeleteShader(fs);
+
+    GLint linked = GL_FALSE;
+    glGetProgramiv(id, GL_LINK_STATUS, &linked);
+    if (!linked) {
+        GLint len = 0;
+        glGetProgramiv(id, GL_INFO_LOG_LENGTH, &len);
+        std::string log(std::max(len, 1), '\0');
+        glGetProgramInfoLog(id, len, nullptr, log.data());
+        glDeleteProgram(id);
+        throw std::runtime_error("Shader link failed (" + vsPath + ", " + fsPath + "):\n" + log);
+    }
 }
 
 Shader::~Shader() {
@@ -72,27 +83,33 @@ void Shader::setFloat(const std::string& name, float value) const {
     glUniform1f(glGetUniformLocation(id, name.c_str()), value);
 }
 
-unsigned int Shader::compileShader(
-    unsigned int type, 
-    const std::string& source) {
-        
-    unsigned int shader = glCreateShader(type);
+unsigned int Shader::compileShader(unsigned int type,
+                                   const std::string& source,
+                                   const std::string& path) {
+    GLuint shader = glCreateShader(type);
     const char* src = source.c_str();
     glShaderSource(shader, 1, &src, nullptr);
     glCompileShader(shader);
 
-    int success;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        char log[512];
-        glGetShaderInfoLog(shader, 512, nullptr, log);
-        std::cerr << "Shader compilation error:\n" << log << std::endl;
+    GLint compiled = GL_FALSE;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+    if (!compiled) {
+        GLint len = 0;
+        glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &len);
+        std::string log(std::max(len, 1), '\0');
+        glGetShaderInfoLog(shader, len, nullptr, log.data());
+        glDeleteShader(shader);
+        throw std::runtime_error("Shader compile failed (" + path + "):\n" + log);
     }
     return shader;
 }
 
-std::string Shader::loadFile(const std::string& path) const{
+std::string Shader::loadFile(const std::string& path) const {
     std::ifstream file(path);
+    if (!file) {
+        throw std::runtime_error("Cannot open shader file: " + path +
+                                 " (run ARch from the repository root)");
+    }
     std::stringstream ss;
     ss << file.rdbuf();
     return ss.str();

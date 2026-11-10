@@ -5,6 +5,10 @@ class FullscreenQuad {
 public:
 
     FullscreenQuad();
+    
+    FullscreenQuad(const FullscreenQuad&) = delete;
+    
+    FullscreenQuad& operator=(const FullscreenQuad&) = delete;
 
     ~FullscreenQuad();
 

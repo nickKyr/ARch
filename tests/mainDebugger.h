@@ -1,5 +1,16 @@
+#pragma once
+#include <iostream>
+#include <vector>
+#include <glad/glad.h>
+#include <glm/glm.hpp>
+#include <opencv2/opencv.hpp>
 
-void checkDepthComparison(
+#include "../src/vision/Camera.h"
+#include "../src/vision/DepthEstimator.h"
+#include "../src/render/Shader.h"
+#include "../src/scene/Scene.h"
+
+inline void checkDepthComparison(
     const Camera& camera,
     const Scene& scene,
     const DepthEstimator& depthEstimator,
@@ -104,7 +115,7 @@ void checkDepthComparison(
 }
 
 
-void checkShaderUniform(const Shader& shader){
+inline void checkShaderUniform(const Shader& shader){
     // Right after creating shader
     std::cout << "\n========== SHADER CHECK ==========" << std::endl;
     std::cout << "Model shader program ID: " << shader.getID() << std::endl;
@@ -135,7 +146,7 @@ void checkShaderUniform(const Shader& shader){
     std::cout << "==================================\n" << std::endl;
 }
 
-void checkDepthTexture(const int frameCount, const DepthEstimator& depthEstimator){
+inline void checkDepthTexture(const int frameCount, const DepthEstimator& depthEstimator){
     if (frameCount % 30 == 0) {
         std::cout << "\n========== DEPTH TEXTURE CHECK ==========" << std::endl;
         
@@ -175,7 +186,7 @@ void checkDepthTexture(const int frameCount, const DepthEstimator& depthEstimato
     }
 }
 
-void checkOcclusionStatus(
+inline void checkOcclusionStatus(
     const int frameCount, 
     const Shader& shader,
     const Camera& camera,

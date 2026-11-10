@@ -4,6 +4,9 @@
 #include "Texture2D.h"
 #include "Mesh.h"
 #include "VirtualObject.h"
+#include <memory>
+#include <vector>
+#include <glm/glm.hpp>
 
 /*
 Draw order
@@ -15,7 +18,6 @@ class Renderer {
 public:
 
     //- constructors
-    Renderer();
     
     Renderer(int width, int height);
     
