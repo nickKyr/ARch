@@ -11,6 +11,7 @@ Texture2D::Texture2D(int w, int h) : width_(w), height_(h) {
 
 void Texture2D::update(const unsigned char* data) {
     glBindTexture(GL_TEXTURE_2D, id_);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // RGB rows aren't always 4-byte aligned
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
                     width_, height_,
                     GL_RGB, GL_UNSIGNED_BYTE, data);

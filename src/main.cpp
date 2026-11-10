@@ -131,7 +131,14 @@ int main(int argc, char* argv[]){
             auto lighting = lightingEstimator.estimateLighting(frame);
             
             // 4. Update camera texture
-            cameraTex.update(frame.data);
+            // Depth and lighting already ran on the clean frame; outlines go on a copy only
+            if (DEBUG_MODE) {
+                cv::Mat overlay = frame.clone();
+                camera.drawMarkers(overlay);
+                cameraTex.update(overlay.data);
+            } else {
+                cameraTex.update(frame.data);
+            }
             
             // ========================================
             // PHASE 2: SETUP MATRICES & TRANSFORMS
@@ -139,10 +146,10 @@ int main(int argc, char* argv[]){
             
             // Calculate view and projection matrices
             glm::mat4 view = camera.getViewMatrix();
-            float fovY = glm::radians(60.0f);
-            float aspect = float(camera.width()) / float(camera.height());
-            glm::mat4 projection = glm::perspective(fovY, aspect, 0.1f, 100.0f);
-            
+            // Same intrinsics as the pose solver, so the overlay registers with the marker
+            glm::mat4 projection =
+                camera.calibration().projection(camera.width(), camera.height(), 0.01f, 100.0f);
+                
             // Get marker transform and update objects
             glm::mat4 markerTransform(1.0f);
             bool markerDetected = camera.getMarkerTransform(markerTransform);
@@ -173,8 +180,10 @@ int main(int argc, char* argv[]){
             // PHASE 3: RENDERING (OpenGL calls)
             // ========================================
             
+            glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+            glViewport(0, 0, fbWidth, fbHeight);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            
+                
             // --- Draw Background ---
             bgShader.use();  // ← Activate background shader
             cameraTex.bind(0);
@@ -184,7 +193,7 @@ int main(int argc, char* argv[]){
             // --- Draw Virtual Objects ---
             // TODO: move all of them in Renderer::drawMesh?
             modelShader.use();  // ← Fixed: Call BEFORE setting uniforms
-            modelShader.setVec2("resolution", glm::vec2(camera.width(), camera.height()));
+            modelShader.setVec2("resolution", glm::vec2(fbWidth, fbHeight));
 
             // Bind depth texture for occlusion
             if (occlusionEnabled) {
@@ -238,7 +247,7 @@ int main(int argc, char* argv[]){
                     projection,
                     camera.width(),
                     camera.height(),
-                    true
+                    false
                 );
 
                 std::vector<glm::vec3> objPositions = {cubePosition};
@@ -248,7 +257,7 @@ int main(int argc, char* argv[]){
                     objPositions,
                     view,
                     projection,
-                    true
+                    false
                 );
 
                 checkOcclusionStatus(
@@ -264,8 +273,8 @@ int main(int argc, char* argv[]){
                 cv::Mat highlighted = OcclusionDebugger::highlightOcclusionRegions(
                     camera.frame(),
                     depthEstimator.getDepthMap(),
-                    0.02f,
-                    true
+                    occlusionThreshold,
+                    false
                 );
                 cv::imshow("Occlusion Regions", highlighted);
                 cv::waitKey(1);

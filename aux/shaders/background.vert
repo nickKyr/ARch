@@ -5,6 +5,6 @@ layout(location = 1) in vec2 aTexCoord;
 out vec2 TexCoord;
 
 void main() {
-    TexCoord = aTexCoord;
+    TexCoord = vec2(aTexCoord.x, 1.0 - aTexCoord.y); // images are stored top-down
     gl_Position = vec4(aPos, 0.0, 1.0);
 }

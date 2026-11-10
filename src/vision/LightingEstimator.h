@@ -50,7 +50,7 @@ public:
         
         // Convert to light direction (lights come from bright areas)
         float dirX = static_cast<float>(avgGradX[0]) * 0.01f;
-        float dirY = -static_cast<float>(avgGradY[0]) * 0.01f; // Flip Y
+        float dirY = static_cast<float>(avgGradY[0]) * 0.01f; // image Y points down
         
         // Assume light is above and slightly in front
         info.lightDirection = glm::normalize(glm::vec3(dirX, -0.8f, dirY - 0.3f));
@@ -85,9 +85,9 @@ private:
     static constexpr float SMOOTHING_FACTOR = 0.1f; // Lower = more smoothing
     
     void smoothLighting(LightingInfo& newInfo) {
-        if (currentLighting_.brightness == 0.0f) {
-            // First frame, no smoothing
+        if (!initialized_) {
             currentLighting_ = newInfo;
+            initialized_ = true;
             return;
         }
         
@@ -96,10 +96,11 @@ private:
                                           newInfo.brightness, SMOOTHING_FACTOR);
         
         currentLighting_.ambientColor = glm::mix(currentLighting_.ambientColor, 
-                                                 newInfo.ambientColor, SMOOTHING_FACTOR);
+                                        newInfo.ambientColor, SMOOTHING_FACTOR);
         
-        currentLighting_.lightDirection = glm::mix(currentLighting_.lightDirection, 
-                                                   newInfo.lightDirection, SMOOTHING_FACTOR);
+        currentLighting_.lightDirection = glm::normalize(glm::mix(
+                                            currentLighting_.lightDirection, newInfo.lightDirection, SMOOTHING_FACTOR
+                                        ));
         
         currentLighting_.lightIntensity = lerp(currentLighting_.lightIntensity, 
                                               newInfo.lightIntensity, SMOOTHING_FACTOR);

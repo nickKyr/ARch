@@ -25,16 +25,13 @@ Camera::Camera(int index)
 }
 
 bool Camera::grabFrame() {
+    // frame_ stays in OpenCV orientation (row 0 = top) on the CPU.
+    // The vertical flip for OpenGL happens only in the shaders.
     if (!cap_.read(frame_)) {
         return false;
     }
-    // Convert BGR to RGB
-    cv::cvtColor(frame_, frame_, cv::COLOR_BGR2RGB);
-
-    // Flip vertically (OpenCV top-left vs OpenGL bottom-left)
-    cv::flip(frame_, frame_, 0);
-    computePoseFromMarkers();
-
+    computePoseFromMarkers();                         // detect on the raw BGR frame
+    cv::cvtColor(frame_, frame_, cv::COLOR_BGR2RGB);  // RGB for the texture and the estimators
     return true;
 }
 
@@ -62,11 +59,6 @@ bool Camera::getMarkerTransform(glm::mat4& outTransform) const {
 }
 
 void Camera::computePoseFromMarkers() {
-    // Need to flip back to BGR for ArUco detection
-    cv::Mat bgrFrame;
-    cv::flip(frame_, bgrFrame, 0);
-    cv::cvtColor(bgrFrame, bgrFrame, cv::COLOR_RGB2BGR);
-
     hasPose_ = false;
     markerPoses_.clear();
 
@@ -77,7 +69,7 @@ void Camera::computePoseFromMarkers() {
         cv::makePtr<cv::aruco::Dictionary>(dict);
 
     cv::aruco::detectMarkers(
-        bgrFrame,
+        frame_,
         dictPtr,
         markerCorners_,
         markerIds_
@@ -85,9 +77,6 @@ void Camera::computePoseFromMarkers() {
     
     if (markerIds_.empty())
         return;
-
-    // Draw detected markers
-    cv::aruco::drawDetectedMarkers(frame_, markerCorners_, markerIds_);
     
     float markerLength = 0.053f; // 5.3 cm printed marker TODO: add it as a parameter
 

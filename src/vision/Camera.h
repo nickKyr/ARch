@@ -38,6 +38,13 @@ public:
     const std::vector<std::vector<cv::Point2f>>& markerCorners() const {
         return markerCorners_;
     }
+    
+    // Debug overlay: draws detected marker outlines onto `image` (never onto frame_)
+    void drawMarkers(cv::Mat& image) const {
+        if (!markerIds_.empty()) {
+            cv::aruco::drawDetectedMarkers(image, markerCorners_, markerIds_);
+        }
+    }
 
 private:
     cv::VideoCapture cap_;

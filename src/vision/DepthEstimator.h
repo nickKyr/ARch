@@ -79,7 +79,7 @@ public:
         // Create depth layers based on image segmentation
         depthMap_ = cv::Mat::ones(height_, width_, CV_32F) * 0.5f; // Default mid-depth
         
-        // Bottom of frame (floor) is further away
+        // Top of frame (far wall) is further away; bottom (floor near the camera) is closer
         for (int y = 0; y < height_; y++) {
             float depthValue = 0.9f - (static_cast<float>(y) / height_) * 0.4f;
             for (int x = 0; x < width_; x++) {
@@ -252,15 +252,10 @@ private:
     };
 
     void uploadDepthToGPU() {
-        // Flip vertically for OpenGL
-        cv::Mat flipped;
-
-        cv::flip(depthMap_, flipped, 0);
-        
+        // depthMap_ is top-down like the camera frame; the shader flips Y when sampling
         glBindTexture(GL_TEXTURE_2D, depthTexture_);
-
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width_, height_,
-                       GL_RED, GL_FLOAT, flipped.ptr());
+                        GL_RED, GL_FLOAT, depthMap_.ptr<float>());
     }
 
     depthEstim depthEstimConverter(const std::string& s){
