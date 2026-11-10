@@ -3,6 +3,7 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp> // translate, scale, rotate
+#include <memory>
 
 // forward declaration
 class Mesh;
@@ -44,11 +45,11 @@ private:
 
     std::shared_ptr<Mesh> mesh_;
 
-    glm::vec3 position_;
-    
-    glm::vec3 rotation_;
-    
-    glm::vec3 scale_;
+    glm::vec3 position_{0.0f};
+
+    glm::vec3 rotation_{0.0f};
+
+    glm::vec3 scale_{1.0f};
 
     glm::mat4 local_ = glm::mat4(1.0f);         // relative to marker
 

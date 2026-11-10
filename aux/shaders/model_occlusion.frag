@@ -24,6 +24,7 @@ uniform float occlusionThreshold; // How strict the occlusion is
 // Virtual object depth
 uniform mat4 view;
 uniform mat4 projection;
+uniform vec2 resolution;
 
 void main() {
     // Calculate per-fragment normal
@@ -34,7 +35,7 @@ void main() {
     // === OCCLUSION TEST ===
     if (occlusionEnabled > 0.5) {
         // Get screen coordinates (normalized device coordinates to texture coords)
-        vec2 screenUV = gl_FragCoord.xy / vec2(1280.0, 720.0); // Use actual viewport size
+        vec2 screenUV = gl_FragCoord.xy / resolution; // Use actual viewport size
         
         // Sample the real-world depth from camera
         float realWorldDepth = texture(depthTexture, screenUV).r;
@@ -43,23 +44,12 @@ void main() {
         vec4 viewSpace = view * vec4(FragPos, 1.0);
         float virtualDepth = -viewSpace.z; // Camera looks down -Z
         
-        // Normalize virtual depth to [0, 1] range (assuming 0.1 to 5.0 meters)
-        float normalizedVirtualDepth = clamp((virtualDepth - 0.1) / 4.9, 0.0, 1.0);
+        // Normalize virtual depth to [0, 1] (assumes objects 0.1–1.6 m from the camera; keep in sync with mainDebugger.h)
+        float normalizedVirtualDepth = clamp((virtualDepth - 0.1) / 1.5, 0.0, 1.0);
         
         // If real-world object is closer than virtual object, discard fragment
         if (realWorldDepth < normalizedVirtualDepth - occlusionThreshold) {
             discard; // Virtual object is occluded by real furniture
-        }
-        
-        // Soft occlusion near boundaries
-        float occlusionBlend = smoothstep(
-            normalizedVirtualDepth - occlusionThreshold - 0.05,
-            normalizedVirtualDepth - occlusionThreshold,
-            realWorldDepth
-        );
-        
-        if (occlusionBlend < 0.5) {
-            discard;
         }
     }
     
@@ -71,7 +61,7 @@ void main() {
     float diff = max(dot(norm, lightDirection), 0.0);
     vec3 diffuse = diff * vec3(1.0);
     
-    vec3 viewDir = normalize(ViewPos - FragPos);
+    vec3 viewDir = normalize(cameraPosition - FragPos);
     vec3 reflectDir = reflect(-lightDirection, norm);
     float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
     vec3 specular = specularStrength * spec * vec3(1.0);
