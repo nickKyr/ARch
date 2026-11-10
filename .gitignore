@@ -23,7 +23,9 @@ ehthumbs.db
 # CMake / Build
 # -----------------------------
 # Build directories
-/build/
+build/
+build-release/
+dist/
 /CMakeFiles/
 /CMakeCache.txt
 /CMakeScripts/
@@ -95,4 +97,3 @@ DerivedData/
 # -----------------------------
 *~
 *.bak
-
