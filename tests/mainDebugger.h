@@ -19,7 +19,7 @@ inline void checkDepthComparison(
     const glm::mat4& markerTransform,
     const int frameCount,
     bool markerDetected,
-    bool markerDetectedBefore,
+    bool& markerDetectedBefore,
     float occlusionThreshold
 ){
     if (frameCount % 60 == 0) {

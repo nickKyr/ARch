@@ -17,8 +17,7 @@ Central rendering logic
 class Renderer {
 public:
 
-    //- constructors
-    
+    //- constructor
     Renderer(int width, int height);
     
     ~Renderer();
