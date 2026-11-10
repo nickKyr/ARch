@@ -2,6 +2,8 @@
 #include <opencv2/opencv.hpp>
 #include <glad/glad.h>
 #include <memory>
+#include <string>
+#include <iostream>
 
 /*
 Estimates depth from the camera feed to enable occlusion
@@ -235,7 +237,7 @@ private:
 
     int width_, height_;
 
-    const std::string& depthEstimationMethod_;
+    std::string depthEstimationMethod_;
 
     cv::Mat depthMap_;
 

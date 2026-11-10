@@ -68,8 +68,8 @@ public:
         
         // Smooth the estimates over time
         smoothLighting(info);
-        
-        return info;
+
+        return currentLighting_;
     }
     
     /**
@@ -80,7 +80,8 @@ public:
     }
     
 private:
-    LightingInfo currentLighting_;
+    LightingInfo currentLighting_{};
+    bool initialized_ = false;
     static constexpr float SMOOTHING_FACTOR = 0.1f; // Lower = more smoothing
     
     void smoothLighting(LightingInfo& newInfo) {

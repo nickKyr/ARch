@@ -127,15 +127,20 @@ void Camera::computePoseFromMarkers() {
     markerToCamera[3][1] = (float)tvecs[0][1];
     markerToCamera[3][2] = (float)tvecs[0][2];
 
-    // OpenCV → OpenGL coordinate fix
-    glm::mat4 cvToGl =
-        glm::scale(glm::mat4(1.0f), glm::vec3(1, -1, -1));
+    // OpenCV camera (Y down, Z forward) -> OpenGL camera (Y up, Z backward)
+    const glm::mat4 cvToGl =
+        glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, -1.0f));
 
-    // Camera → world (view matrix)
-    viewMatrix_ = glm::inverse(cvToGl * markerToCamera);
+    // World frame = marker frame, rotated so +Y is the marker normal (Y-up),
+    // because ArUco's +Z points out of the marker.
+    const glm::mat4 worldToMarker =
+        glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-    // Marker → world
-    markerToWorld_ = glm::inverse(viewMatrix_);
+    // View matrix: world -> OpenGL camera
+    viewMatrix_ = cvToGl * markerToCamera * worldToMarker;
+
+    // The marker is the world origin, so objects need no extra anchor transform
+    markerToWorld_ = glm::mat4(1.0f);
 
     hasPose_ = true;
 }
