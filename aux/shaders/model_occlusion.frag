@@ -22,7 +22,6 @@ uniform float occlusionThreshold;
 // Matrices
 uniform mat4 view;
 uniform mat4 projection;
-uniform vec2 resolution;
 
 // Framebuffer size in pixels (not camera size: differs on Retina)
 uniform vec2 resolution;
