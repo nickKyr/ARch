@@ -1,6 +1,7 @@
 #include "Camera.h" 
 
-Camera::Camera(int index)
+Camera::Camera(int index, float markerLength)
+    : markerLength_(markerLength)
 {
     if (!cap_.open(index)) {
         throw std::runtime_error("Failed to open camera");
@@ -18,8 +19,11 @@ Camera::Camera(int index)
     width_  = frame_.cols;
     height_ = frame_.rows;
 
-    calib_.fx = 1000.0f;
-    calib_.fy = 1000.0f;
+    // Approximate focal length in pixels for a typical 720p webcam.
+    // Placeholder until a real calibration file is loaded.
+    constexpr float kDefaultFocalPx = 1000.0f;
+    calib_.fx = kDefaultFocalPx;
+    calib_.fy = kDefaultFocalPx;
     calib_.cx = width_ / 2.0f;
     calib_.cy = height_ / 2.0f;
 }
@@ -52,12 +56,6 @@ glm::mat4 Camera::getViewMatrix() const {
     return hasPose_ ? viewMatrix_ : glm::mat4(1.0f);
 }
 
-bool Camera::getMarkerTransform(glm::mat4& outTransform) const {
-    if (!hasPose_) return false;
-    outTransform = markerToWorld_;
-    return true;
-}
-
 void Camera::computePoseFromMarkers() {
     hasPose_ = false;
     markerPoses_.clear();
@@ -77,14 +75,12 @@ void Camera::computePoseFromMarkers() {
     
     if (markerIds_.empty())
         return;
-    
-    float markerLength = 0.053f; // 5.3 cm printed marker TODO: add it as a parameter
 
     std::vector<cv::Vec3d> rvecs, tvecs;
 
     cv::aruco::estimatePoseSingleMarkers(
         markerCorners_,
-        markerLength,
+        markerLength_,
         calib_.cameraMatrix(),
         calib_.distCoeffs(),
         rvecs,
@@ -98,10 +94,6 @@ void Camera::computePoseFromMarkers() {
             tvecs[i]
         });
     }
-
-    // rvec_ = rvecs[0];
-    // tvec_ = tvecs[0];
-    // hasPose_ = true;
 
     // --- Build marker → camera matrix ---
     cv::Mat R;
@@ -127,9 +119,6 @@ void Camera::computePoseFromMarkers() {
 
     // View matrix: world -> OpenGL camera
     viewMatrix_ = cvToGl * markerToCamera * worldToMarker;
-
-    // The marker is the world origin, so objects need no extra anchor transform
-    markerToWorld_ = glm::mat4(1.0f);
 
     hasPose_ = true;
 }

@@ -7,11 +7,12 @@
 
 #include "CameraCalibration.h"
 #include "Pose.h"
-//output frames for rendering
 
 class Camera {
 public:
-    Camera(int index = 0);
+
+    // markerLength: side of the printed marker's black square, in metres
+    explicit Camera(int index = 0, float markerLength = 0.053f);
     
     bool grabFrame();
     
@@ -23,11 +24,9 @@ public:
     
     const CameraCalibration& calibration() const;
 
-    // Get the camera pose relative to world (from ArUco / SLAM)
+    // World -> OpenGL camera. World is the marker frame with +Y as the marker normal.
+    // Identity until a marker has been seen in the current frame.
     glm::mat4 getViewMatrix() const;
-
-    // Marker anchor transform (marker to world)
-    bool getMarkerTransform(glm::mat4& outTransform) const;
 
     const std::vector<MarkerPose>& markerPoses() const {
         return markerPoses_;
@@ -57,7 +56,7 @@ private:
     
     CameraCalibration calib_;
     
-    // glm::mat4 viewMatrix_;
+    float markerLength_;
     
     // ArUco
     std::vector<int> markerIds_;
@@ -66,12 +65,8 @@ private:
 
     bool hasPose_ = false;
 
-    // glm::mat4 viewFromMarker_ = glm::mat4(1.0f);
-
     // Cached transforms
     glm::mat4 viewMatrix_ = glm::mat4(1.0f);
-    
-    glm::mat4 markerToWorld_ = glm::mat4(1.0f);
 
     std::vector<MarkerPose> markerPoses_;
 

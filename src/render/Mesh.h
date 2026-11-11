@@ -21,5 +21,4 @@ public:
 protected:
     GLuint vao_ = 0;
     GLuint vbo_ = 0;
-    GLsizei vertexCount_ = 0;
 };

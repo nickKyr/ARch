@@ -4,11 +4,6 @@
 
 // camera or object transformation
 
-struct Pose {
-    glm::mat3 R; // rotation
-    glm::vec3 t; // transformation
-};
-
 struct MarkerPose {
     int id;
     cv::Vec3d rvec;

@@ -16,7 +16,6 @@ inline void checkDepthComparison(
     const DepthEstimator& depthEstimator,
     const glm::mat4& view,
     const glm::mat4& projection,
-    const glm::mat4& markerTransform,
     const int frameCount,
     bool markerDetected,
     bool& markerDetectedBefore,
@@ -54,10 +53,10 @@ inline void checkDepthComparison(
                         screenY >= 0 && screenY < camera.height());
             
             if (!inView) {
-                std::cout << "⚠️  Cube is OUTSIDE camera view!" << std::endl;
+                std::cout << "[warn] Cube is OUTSIDE camera view!" << std::endl;
                 std::cout << "   NDC: (" << ndc.x << ", " << ndc.y << ", " << ndc.z << ")" << std::endl;
             } else {
-                std::cout << "✓ Cube is in camera view" << std::endl;
+                std::cout << "[ok] Cube is in camera view" << std::endl;
                 
                 // Sample real depth
                 const cv::Mat& depthMap = depthEstimator.getDepthMap();
@@ -75,17 +74,17 @@ inline void checkDepthComparison(
                 bool shouldOcclude = realDepth < (virtualDepthNormalized - occlusionThreshold);
                 
                 if (shouldOcclude) {
-                    std::cout << "  → TRUE: Cube SHOULD BE OCCLUDED" << std::endl;
-                    std::cout << "  → Something in front of cube!" << std::endl;
+                    std::cout << "  -> TRUE: Cube SHOULD BE OCCLUDED" << std::endl;
+                    std::cout << "  -> Something in front of cube!" << std::endl;
                 } else {
-                    std::cout << "  → FALSE: Cube should be VISIBLE" << std::endl;
-                    std::cout << "  → Nothing blocking cube" << std::endl;
+                    std::cout << "  -> FALSE: Cube should be VISIBLE" << std::endl;
+                    std::cout << "  -> Nothing blocking cube" << std::endl;
                     
                     float difference = realDepth - virtualDepthNormalized;
-                    std::cout << "  → Depth difference: " << difference << std::endl;
+                    std::cout << "  -> Depth difference: " << difference << std::endl;
                     
                     if (difference < 0.05f) {
-                        std::cout << "  → Very close! Try moving hand closer to camera" << std::endl;
+                        std::cout << "  -> Very close! Try moving hand closer to camera" << std::endl;
                     }
                 }
             }
@@ -95,21 +94,14 @@ inline void checkDepthComparison(
     }
     if (markerDetected) {
         if (!markerDetectedBefore) {
-            std::cout << "✓ MARKER DETECTED! Cube should now be visible." << std::endl;
+            std::cout << "[ok] MARKER DETECTED! Cube should now be visible." << std::endl;
             markerDetectedBefore = true;
         }
-        std::cout << "  Marker position: (" 
-                << markerTransform[3][0] << ", "
-                << markerTransform[3][1] << ", "
-                << markerTransform[3][2] << ")" << std::endl;
     } 
     else {
         if (markerDetectedBefore) {
-            std::cout << "✗ Marker lost. Please show the marker to the camera." << std::endl;
+            std::cout << "[x] Marker lost. Please show the marker to the camera." << std::endl;
             markerDetectedBefore = false;
-        } 
-        else {
-            std::cout << "  Searching for marker..." << std::endl;
         }
     }
 }
@@ -131,15 +123,15 @@ inline void checkShaderUniform(const Shader& shader){
     for (const char* name : requiredUniforms) {
         GLint loc = glGetUniformLocation(shader.getID(), name);
         if (loc == -1) {
-            std::cout << "❌ Missing uniform: " << name << std::endl;
+            std::cout << "[error] Missing uniform: " << name << std::endl;
             allFound = false;
         } else {
-            std::cout << "✓ Found uniform: " << name << " at location " << loc << std::endl;
+            std::cout << "[ok] Found uniform: " << name << " at location " << loc << std::endl;
         }
     }
 
     if (!allFound) {
-        std::cout << "\n⚠️  WARNING: Some uniforms are missing!" << std::endl;
+        std::cout << "\n[warn] WARNING: Some uniforms are missing!" << std::endl;
         std::cout << "   Check you're using model_occlusion.frag, not model.frag" << std::endl;
     }
 
@@ -154,7 +146,7 @@ inline void checkDepthTexture(const int frameCount, const DepthEstimator& depthE
         std::cout << "Depth texture ID: " << texID << std::endl;
         
         if (texID == 0) {
-            std::cout << "❌ ERROR: Depth texture was never created!" << std::endl;
+            std::cout << "[error] ERROR: Depth texture was never created!" << std::endl;
         }
         
         // Check if it's actually bound to unit 1
@@ -164,13 +156,13 @@ inline void checkDepthTexture(const int frameCount, const DepthEstimator& depthE
         std::cout << "Texture bound to unit 1: " << currentTex << std::endl;
         
         if (currentTex == 0) {
-            std::cout << "❌ ERROR: Nothing bound to texture unit 1!" << std::endl;
+            std::cout << "[error] ERROR: Nothing bound to texture unit 1!" << std::endl;
         }
         else if (static_cast<GLuint>(currentTex) != texID) {
-            std::cout << "⚠️  WARNING: Different texture bound (" << currentTex << " vs " << texID << ")" << std::endl;
+            std::cout << "[warn] WARNING: Different texture bound (" << currentTex << " vs " << texID << ")" << std::endl;
         }
         else {
-            std::cout << "✓ Correct texture is bound" << std::endl;
+            std::cout << "[ok] Correct texture is bound" << std::endl;
         }
         
         // Check texture size
@@ -181,7 +173,7 @@ inline void checkDepthTexture(const int frameCount, const DepthEstimator& depthE
         std::cout << "GPU texture size: " << width << "x" << height << std::endl;
         
         if (width == 0 || height == 0) {
-            std::cout << "❌ ERROR: Texture has no size!" << std::endl;
+            std::cout << "[error] ERROR: Texture has no size!" << std::endl;
         }
         
         std::cout << "========================================\n" << std::endl;
@@ -210,36 +202,35 @@ inline void checkOcclusionStatus(
         GLint location = glGetUniformLocation(shader.getID(), "occlusionEnabled");
         
         if (location == -1) {
-            std::cout << "❌ ERROR: 'occlusionEnabled' uniform NOT FOUND in shader!" << std::endl;
-            std::cout << "   → Check shader file has 'uniform float occlusionEnabled;'" << std::endl;
+            std::cout << "[error] ERROR: 'occlusionEnabled' uniform NOT FOUND in shader!" << std::endl;
+            std::cout << "   -> Check shader file has 'uniform float occlusionEnabled;'" << std::endl;
         } else {
             glGetUniformfv(shader.getID(), location, &actualValue);
-            std::cout << "✓ occlusionEnabled uniform location: " << location << std::endl;
-            std::cout << "✓ Actual value in shader: " << actualValue << std::endl;
+            std::cout << "[ok] occlusionEnabled uniform location: " << location << std::endl;
+            std::cout << "[ok] Actual value in shader: " << actualValue << std::endl;
         }
         
         location = glGetUniformLocation(shader.getID(), "depthTexture");
         if (location == -1) {
-            std::cout << "❌ ERROR: 'depthTexture' uniform NOT FOUND in shader!" << std::endl;
+            std::cout << "[error] ERROR: 'depthTexture' uniform NOT FOUND in shader!" << std::endl;
         } else {
-            std::cout << "✓ depthTexture uniform location: " << location << std::endl;
+            std::cout << "[ok] depthTexture uniform location: " << location << std::endl;
         }
         
         location = glGetUniformLocation(shader.getID(), "view");
         if (location == -1) {
-            std::cout << "❌ ERROR: 'view' uniform NOT FOUND in shader!" << std::endl;
+            std::cout << "[error] ERROR: 'view' uniform NOT FOUND in shader!" << std::endl;
         }
         
         location = glGetUniformLocation(shader.getID(), "projection");
         if (location == -1) {
-            std::cout << "❌ ERROR: 'projection' uniform NOT FOUND in shader!" << std::endl;
+            std::cout << "[error] ERROR: 'projection' uniform NOT FOUND in shader!" << std::endl;
         }
         std::cout << "======================================\n" << std::endl;
 
         // 1. Check marker
-        glm::mat4 markerTransform;
-        if (camera.getMarkerTransform(markerTransform)) {
-            std::cout << "✓ Marker detected" << std::endl;
+        if (camera.hasPose() && !scene.objects().empty()) {
+            std::cout << "[ok] Marker detected" << std::endl;
             
             // 2. Check cube position
             if (!scene.objects().empty()) {
@@ -257,11 +248,11 @@ inline void checkOcclusionStatus(
 
             glm::vec4 viewSpace = view * glm::vec4(cubePos, 1.0f);
             float virtualDepth = -viewSpace.z;
-            float normalized = (virtualDepth - 0.1f) / 4.9f;
+            float normalized = (virtualDepth - 0.1f) / 1.5f;
 
-            std::cout << "  Virtual depth: " << virtualDepth << " → normalized: " << normalized << std::endl;
+            std::cout << "  Virtual depth: " << virtualDepth << " -> normalized: " << normalized << std::endl;
         } else {
-            std::cout << "✗ No marker - show marker to camera!" << std::endl;
+            std::cout << "[x] No marker - show marker to camera!" << std::endl;
         }
     }
 }

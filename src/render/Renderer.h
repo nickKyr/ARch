@@ -1,38 +1,30 @@
 #pragma once
+
+#include <memory>
+#include <vector>
+
+#include <glm/glm.hpp>
+
 #include "FullscreenQuad.h"
 #include "Shader.h"
 #include "Texture2D.h"
-#include "Mesh.h"
 #include "VirtualObject.h"
-#include <memory>
-#include <vector>
-#include <glm/glm.hpp>
 
-/*
-Draw order
-Depth control
-Central rendering logic
-*/
-
+// Draw order and depth-state control for a frame:
+// camera image first (no depth), then the virtual objects.
 class Renderer {
 public:
 
-    void drawBackground(const Shader& shader,
-                        const Texture2D& texture);
+    void drawBackground(const Shader& shader, const Texture2D& texture);
 
-    void drawMesh(const Shader& shader,
-                  const Mesh& mesh,
-                  const glm::mat4& model,
-                  const glm::mat4& view,
-                  const glm::mat4& projection);
-
+    // The shader must already be in use, with its lighting/occlusion uniforms set
     void drawVirtualObjects(
-        const Shader& shader, 
-        const std::vector<std::shared_ptr<VirtualObject>>& objects, 
-        const glm::mat4& view, 
+        const Shader& shader,
+        const std::vector<std::shared_ptr<VirtualObject>>& objects,
+        const glm::mat4& view,
         const glm::mat4& projection);
 
 private:
-    
+
     FullscreenQuad quad_;
 };

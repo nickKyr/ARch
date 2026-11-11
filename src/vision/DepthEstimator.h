@@ -178,17 +178,6 @@ public:
         uploadDepthToGPU();
     }
     
-    /*
-    Method 4: Advanced - Deep learning depth estimation
-    Placeholder for integration with depth estimation models
-    e.g., MiDaS, DPT, etc.)
-    */
-    // void estimateDepthWithDeepLearning(const cv::Mat& frame) {
-    //     // TODO: Integrate depth estimation model
-    //     // For now, fall back to edge-based
-    //     estimateDepthFromEdges(frame);
-    // }
-    
     void estimateDepth(
         const cv::Mat& frame, 
         const std::vector<std::vector<cv::Point2f>>& markerCorners,

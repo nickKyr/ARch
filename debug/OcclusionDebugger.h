@@ -133,7 +133,7 @@ public:
                 // Check occlusion
                 float realDepth = depthMap.at<float>(y, x);
                 float virtualDepth = -glm::dot(glm::vec3(view[2]), objPos - glm::vec3(view[3]));
-                float normalizedVirtualDepth = (virtualDepth - 0.1f) / 4.9f;
+                float normalizedVirtualDepth = (virtualDepth - 0.1f) / 1.5f;
                 
                 bool occluded = realDepth < normalizedVirtualDepth - 0.02f;
                 
@@ -194,7 +194,7 @@ public:
             // Calculate virtual object's depth
             glm::vec4 viewSpace = view * glm::vec4(objectWorldPos, 1.0f);
             float virtualDepth = -viewSpace.z;
-            float normalizedVirtualDepth = (virtualDepth - 0.1f) / 4.9f;
+            float normalizedVirtualDepth = (virtualDepth - 0.1f) / 1.5f;
             
             // Calculate if occluded
             bool occluded = realWorldDepth < normalizedVirtualDepth - occlusionThreshold;
@@ -209,14 +209,14 @@ public:
             std::cout << "Virtual object depth (actual): " << normalizedVirtualDepth << std::endl;
             std::cout << "Depth difference: " << (normalizedVirtualDepth - realWorldDepth) << std::endl;
             std::cout << "Occlusion threshold: " << occlusionThreshold << std::endl;
-            std::cout << "Is occluded? " << (occluded ? "YES ✓" : "NO ✗") << std::endl;
+            std::cout << "Is occluded? " << (occluded ? "YES" : "NO") << std::endl;
             
             if (occluded) {
-                std::cout << "→ Real object is CLOSER than virtual object" << std::endl;
-                std::cout << "→ Virtual object will be HIDDEN" << std::endl;
+                std::cout << "-> Real object is CLOSER than virtual object" << std::endl;
+                std::cout << "-> Virtual object will be HIDDEN" << std::endl;
             } else {
-                std::cout << "→ Virtual object is CLOSER than real objects" << std::endl;
-                std::cout << "→ Virtual object will be VISIBLE" << std::endl;
+                std::cout << "-> Virtual object is CLOSER than real objects" << std::endl;
+                std::cout << "-> Virtual object will be VISIBLE" << std::endl;
             }
             std::cout << "==========================\n" << std::endl;
         }
@@ -289,13 +289,13 @@ public:
                       << depth << std::endl;
             
             if (depth < 0.3f) {
-                std::cout << "  → Very close to camera (will occlude)" << std::endl;
+                std::cout << "  -> Very close to camera (will occlude)" << std::endl;
             } else if (depth < 0.5f) {
-                std::cout << "  → Close to camera (likely occludes)" << std::endl;
+                std::cout << "  -> Close to camera (likely occludes)" << std::endl;
             } else if (depth < 0.7f) {
-                std::cout << "  → Mid-range (may or may not occlude)" << std::endl;
+                std::cout << "  -> Mid-range (may or may not occlude)" << std::endl;
             } else {
-                std::cout << "  → Far from camera (won't occlude)" << std::endl;
+                std::cout << "  -> Far from camera (won't occlude)" << std::endl;
             }
         }
     }
@@ -340,7 +340,7 @@ public:
                 float realDepth = depthMap.at<float>(y, x);
                 
                 glm::vec4 viewSpace = view * glm::vec4(point, 1.0f);
-                float virtualDepth = ((-viewSpace.z) - 0.1f) / 4.9f;
+                float virtualDepth = ((-viewSpace.z) - 0.1f) / 1.5f;
                 
                 if (realDepth < virtualDepth - occlusionThreshold) {
                     occludedCount++;
@@ -391,7 +391,7 @@ private:
             if (x >= 0 && x < depthMap_.cols && y >= 0 && y < depthMap_.rows) {
                 float depth = depthMap_.at<float>(y, x);
                 std::cout << "Mouse at (" << x << ", " << y 
-                          << ") → Depth: " << depth << std::endl;
+                          << ") -> Depth: " << depth << std::endl;
             }
         }
     }
