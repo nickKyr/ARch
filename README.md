@@ -108,10 +108,10 @@ Install required libraries:
 
 ### Install with vcpkg 
 Install most of the libraries via vcpkg
-```
+```bash
 ./vcpkg install glfw3
 ./vcpkg install glm
-./vcpkg install imgui
+#./vcpkg install imgui
 ./vcpkg install glad
 ```
 
@@ -144,6 +144,9 @@ sudo make install
 ```
 
 ## Build the ARch project
+Point the preset at your vcpkg checkout (once, e.g. in `~/.zshrc`):
+export VCPKG_ROOT=$HOME/software/vcpkg
+
 Build **ARch**:
 ```
 cmake --preset vcpkg
@@ -158,29 +161,6 @@ Run the executable:
 ./build/ARch
 ```
 
-## Synchronize main with the public repo
-- Do once; connect public dir of current repo with arch_public repo: 
-```
-git remote add public git@gitlab.com:NikolausK/arch_public.git
-```
-- Manually update the files needed inside the public dir of the private repo.
-- Git commit for the public file (it will be sent only to the public repo)
-- Push the subtree to the public repo:
-The second public is the nickname of arch_public
-```
-git subtree push --prefix=public public main
-```
-- If you have pushed something to the public repo,
-  then split subtree into a branch:
-```
-git subtree split --prefix=public -b public-branch
-```
-and then force push that branch:
-```
-git push public public-branch:main --force
-```
-Click unprotect main branch in Settings->Repository->Protected Branches
-
 ## Quick start orientation
 
 ### Marker Setup
@@ -192,7 +172,8 @@ Place your GLSL shaders at:
 aux/shaders/background.vert / .frag
 aux/shaders/model.vert / .frag
 ```
-The model shader expects uniforms: `model`, `view`, `projection`, `lightDir`, `objectColor`.
+Shaders live in `assets/shaders/` and are copied to `build/shaders/` on every build;
+the executable loads them from the `shaders/` folder next to itself.
 
 ### Code Overview
 

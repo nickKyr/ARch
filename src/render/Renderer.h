@@ -17,11 +17,6 @@ Central rendering logic
 class Renderer {
 public:
 
-    //- constructor
-    Renderer(int width, int height);
-    
-    ~Renderer();
-
     void drawBackground(const Shader& shader,
                         const Texture2D& texture);
 
@@ -38,10 +33,6 @@ public:
         const glm::mat4& projection);
 
 private:
-
-    int width_;
-
-    int height_;
     
     FullscreenQuad quad_;
 };

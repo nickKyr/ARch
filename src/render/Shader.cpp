@@ -108,7 +108,7 @@ std::string Shader::loadFile(const std::string& path) const {
     std::ifstream file(path);
     if (!file) {
         throw std::runtime_error("Cannot open shader file: " + path +
-                                 " (run ARch from the repository root)");
+                                 " (the shaders/ folder must be next to the ARch executable)");
     }
     std::stringstream ss;
     ss << file.rdbuf();

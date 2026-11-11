@@ -19,9 +19,7 @@ void VirtualObject::setScale(const glm::vec3& scale) {
     scale_ = scale;
 }
 
-void VirtualObject::draw(const Shader& shader,
-                        const glm::mat4& view,
-                        const glm::mat4& projection) const {
+void VirtualObject::draw(const Shader& shader) const {
 
     // Get current time for rotation animation
     auto now = std::chrono::steady_clock::now();

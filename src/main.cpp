@@ -3,8 +3,13 @@
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <cstdint>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 #include "vision/Camera.h"
 #include "vision/LightingEstimator.h"
@@ -14,10 +19,31 @@
 #include "render/Renderer.h"
 #include "render/CubeMesh.h"
 #include "scene/Scene.h"
-#include "../tests/OcclusionDebugger.h"
-#include "../tests/mainDebugger.h"
+#include "../debug/OcclusionDebugger.h"
+#include "../debug/mainDebugger.h"
 
 bool DEBUG_MODE = false;
+
+
+namespace fs = std::filesystem;
+
+// Directory of the running executable. Shaders are deployed next to it
+// (build/shaders during development, <bundle>/shaders in a release).
+static fs::path executableDir(const char* argv0) {
+    std::error_code ec;
+#if defined(__APPLE__)
+    char buf[4096];
+    uint32_t size = sizeof(buf);
+    if (_NSGetExecutablePath(buf, &size) == 0) {
+        fs::path p = fs::canonical(buf, ec);
+        if (!ec) return p.parent_path();
+    }
+#elif defined(__linux__)
+    fs::path p = fs::read_symlink("/proc/self/exe", ec);
+    if (!ec) return p.parent_path();
+#endif
+    return fs::absolute(argv0, ec).parent_path();
+}
 
 int main(int argc, char* argv[]){
 
@@ -73,9 +99,12 @@ int main(int argc, char* argv[]){
         LightingEstimator lightingEstimator;
 
         // ---------------- Rendering ----------------
-        Renderer renderer(camera.width(), camera.height());
-        Shader bgShader("aux/shaders/background.vert", "aux/shaders/background.frag");
-        Shader modelShader("aux/shaders/model_occlusion.vert", "aux/shaders/model_occlusion.frag");
+        Renderer renderer;
+        const fs::path shaderDir = executableDir(argv[0]) / "shaders";
+        Shader bgShader((shaderDir / "background.vert").string(),
+                        (shaderDir / "background.frag").string());
+        Shader modelShader((shaderDir / "model_occlusion.vert").string(),
+                           (shaderDir / "model_occlusion.frag").string());
         
         if (DEBUG_MODE) {
             checkShaderUniform(modelShader); 
@@ -230,10 +259,6 @@ int main(int argc, char* argv[]){
             // Set camera position for specular calculations
             glm::vec3 camPos = glm::vec3(glm::inverse(view)[3]);
             modelShader.setVec3("cameraPosition", camPos);
-            
-            // Set matrices
-            modelShader.setMat4("view", view);
-            modelShader.setMat4("projection", projection);
 
             if (DEBUG_MODE) {
                 glm::mat4 cubeLocal = scene.objects()[0]->getLocalTransform();
@@ -273,7 +298,6 @@ int main(int argc, char* argv[]){
                 cv::Mat highlighted = OcclusionDebugger::highlightOcclusionRegions(
                     camera.frame(),
                     depthEstimator.getDepthMap(),
-                    occlusionThreshold,
                     false
                 );
                 cv::imshow("Occlusion Regions", highlighted);

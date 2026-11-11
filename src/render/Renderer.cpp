@@ -1,10 +1,5 @@
 #include "Renderer.h"
 
-Renderer::Renderer(int width, int height)
-: width_(width), height_(height) {}
-
-Renderer::~Renderer() = default;
-
 void Renderer::drawBackground(
     const Shader& shader,
     const Texture2D& texture) {
@@ -45,7 +40,9 @@ void Renderer::drawVirtualObjects(
     const std::vector<std::shared_ptr<VirtualObject>>& objects, 
     const glm::mat4& view, 
     const glm::mat4& projection) {
-    for (auto& obj : objects) {
-        obj->draw(shader, view, projection);
+    shader.setMat4("view", view);
+    shader.setMat4("projection", projection);
+    for (const auto& obj : objects) {
+        obj->draw(shader);
     }
 }

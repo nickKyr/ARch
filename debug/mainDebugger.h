@@ -165,9 +165,11 @@ inline void checkDepthTexture(const int frameCount, const DepthEstimator& depthE
         
         if (currentTex == 0) {
             std::cout << "❌ ERROR: Nothing bound to texture unit 1!" << std::endl;
-        } else if (currentTex != texID) {
+        }
+        else if (static_cast<GLuint>(currentTex) != texID) {
             std::cout << "⚠️  WARNING: Different texture bound (" << currentTex << " vs " << texID << ")" << std::endl;
-        } else {
+        }
+        else {
             std::cout << "✓ Correct texture is bound" << std::endl;
         }
         

@@ -58,7 +58,6 @@ public:
                     cv::Scalar(255, 255, 255), 2);
             
             // Show depth at object location
-            int screenY = flipVertical ? (screenHeight - 1 - screenY) : screenY;
             float objectDepth = depthMap.at<float>(screenY, screenX);
             
             std::stringstream ss;
@@ -230,7 +229,6 @@ public:
     static cv::Mat highlightOcclusionRegions(
         const cv::Mat& cameraFrame,
         const cv::Mat& depthMap,
-        float occlusionThreshold,
         bool flipVertical = false
     ) {
         cv::Mat output;
@@ -386,7 +384,7 @@ private:
     inline static cv::Mat depthMap_;
     inline static bool flipVertical_ = false;
     
-    static void onMouse(int event, int x, int y, int flags, void* userdata) {
+    static void onMouse(int event, int x, int y, int /*flags*/, void* /*userdata*/) {
         if (event == cv::EVENT_MOUSEMOVE || event == cv::EVENT_LBUTTONDOWN) {
             y = flipVertical_ ? (depthMap_.rows - 1 - y) : y;
 
