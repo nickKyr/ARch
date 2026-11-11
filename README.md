@@ -1,183 +1,149 @@
-**A**ugmented **R**eality Ar**ch**itecture Software
-A C++ augmented reality application that overlays 3D virtual objects onto a live camera feed, anchored to physical ArUco markers using OpenCV pose estimation and OpenGL rendering.
+# ARch: Augmented Reality Architecture
 
-## Overview
-
-A real-time augmented reality system for placing virtual furniture
-into real-world environments using camera pose estimation and
-physically plausible rendering.
+A real-time augmented reality application in C++. It tracks a printed ArUco marker with OpenCV, recovers the camera pose, and renders 3D objects anchored to the marker on top of the live camera image with OpenGL.
 
 ## Features
 
-- Camera calibration & pose tracking
-- Plane detection and anchoring
-- Real-scale furniture placement
-- Occlusion handling
-- Lighting estimation
-- Modern OpenGL renderer
+- **Marker tracking and 6-DoF pose**: ArUco detection (`DICT_6X6_250`) and pose estimation from camera intrinsics
+- **Registered rendering**: the OpenGL projection is built from the same intrinsics used to solve the pose, so virtual objects stay aligned with the marker
+- **OpenGL 4.1 core renderer**: camera image as background, lit 3D objects on top
+- **Occlusion (heuristic)**: a depth map estimated from the RGB image lets real objects hide virtual ones
+- **Lighting estimation (heuristic)**: brightness, ambient colour and light direction are estimated from the frame and smoothed over time
+- **Debug mode**: depth, occlusion and marker overlays in separate windows
 
-## Tech Stack
+## Tech stack
 
-| Layer | Technology |
+| Area | Technology |
 |---|---|
-| Computer Vision | OpenCV 4 (ArUco, camera calibration) |
-| 3D Rendering | OpenGL 4.1 (Core Profile), GLAD, GLFW |
-| Math | GLM (matrices, transforms) |
-| Language | C++17 |
+| Language | C++20 |
+| Computer vision | OpenCV 4.7+ with the contrib `aruco` module |
+| Rendering | OpenGL 4.1 core profile, GLFW, GLAD |
+| Math | GLM |
+| Build | CMake 3.21+, Ninja, vcpkg |
 
-## Architecture Overview
+## How it works
+
+Each frame goes through four stages:
+
+1. **Capture and track** (`Camera`): grab a frame, detect the marker, estimate its pose, and build the view matrix.
+2. **Analyse** (`DepthEstimator`, `LightingEstimator`): estimate a depth map and the scene lighting from the same frame.
+3. **Draw the background** (`Renderer`): upload the frame to a texture and draw it on a fullscreen quad with depth testing off.
+4. **Draw the virtual objects** (`Renderer`, `VirtualObject`): the fragment shader lights each object and discards fragments that the depth map says are behind something real.
+
+### Coordinate conventions
+
+- **World frame** is the marker: origin at the marker centre, **+Y along the marker normal**, units in metres.
+- **View matrix** maps world to the OpenGL camera (Y up, looking down -Z). It is built from the OpenCV marker pose (Y down, Z forward) with an axis flip.
+- **Images stay in OpenCV orientation on the CPU** (row 0 at the top). The vertical flip for OpenGL happens only in the shaders, when a texture is sampled.
+
+## Project structure
 
 ```
+ARch/
+├── CMakeLists.txt
+├── CMakePresets.json
+├── assets/
+│   ├── shaders/            GLSL: background.*, model_occlusion.*
+│   └── markers/            printable ArUco marker
+├── debug/                  debug visualisations used by --debug
 └── src/
-    ├── main.cpp
+    ├── main.cpp            settings (AppConfig) and the frame loop
     ├── vision/
-    │   └── Camera          — Captures frames, detects ArUco markers, computes pose
+    │   ├── Camera              capture, marker detection, pose, view matrix
+    │   ├── CameraCalibration   intrinsics and the matching OpenGL projection
+    │   ├── DepthEstimator      heuristic depth map (CPU + R32F texture)
+    │   ├── LightingEstimator   smoothed lighting estimate
+    │   └── Pose                MarkerPose struct
     ├── scene/
-    │   └── Scene.h         — Holds a list of VirtualObjects
+    │   └── Scene               list of virtual objects
     └── render/
-        ├── VirtualObject   — A mesh + transform anchored to a marker
-        ├── Renderer        — Orchestrates draw calls (background + 3D objects)
-        ├── Shader          — Compiles/links GLSL programs, sets uniforms
-        ├── Texture2D       — Uploads OpenCV frames to GPU
-        ├── FullscreenQuad  — Renders the camera feed as a background
-        └── CubeMesh        — Example 3D geometry (VAO/VBO)
+        ├── Renderer            draw order and depth state
+        ├── VirtualObject       mesh + transform relative to the marker
+        ├── Shader              GLSL compile/link with error reporting, uniforms
+        ├── Texture2D           camera frame texture
+        ├── FullscreenQuad      background geometry
+        └── Mesh, CubeMesh      geometry
 ```
 
-## How It Works
+## Build
 
-### 1. Camera & Pose Estimation (`Camera.cpp`)
-Each frame, the camera:
-- Captures a BGR frame from the webcam and converts it to RGB (flipped vertically for OpenGL convention).
-- Runs ArUco marker detection (`DICT_6X6_250`) via `cv::aruco::detectMarkers`.
-- Estimates the marker's 6-DoF pose with `estimatePoseSingleMarkers` using the calibration intrinsics (`CameraCalibration`).
-- Converts the OpenCV rotation vector + translation into a `glm::mat4` marker-to-camera transform.
-- Applies a coordinate system flip (`scale(1, -1, -1)`) to convert from OpenCV (Y-down, Z-forward) to OpenGL (Y-up, Z-backward).
-- Exposes:
-  - `getViewMatrix()` — camera's view matrix (inverse of marker-to-camera, in world space)
-  - `getMarkerTransform()` — marker's world transform, used to anchor virtual objects
+Developed and tested on macOS (Apple Silicon).
 
-### 2. Scene Graph (`Scene`, `VirtualObject`)
-- `Scene` owns a flat list of `shared_ptr<VirtualObject>`.
-- Each `VirtualObject` holds:
-  - A `local_` transform (object's pose relative to the marker — e.g., 5 cm above, scaled to 5 cm)
-  - A `markerToWorld_` transform (updated every frame from the detected marker)
-- The final model matrix is: `markerToWorld_ * local_` *(note: currently the `draw()` method uses a separate position/rotation/scale path — see Known Issues below)*.
+### 1. Tools
 
-### 3. Rendering (`Renderer`, `Shader`, `Texture2D`)
-Each frame:
-1. **Background pass** — depth test disabled; the camera frame is uploaded to a `Texture2D` and drawn on a `FullscreenQuad` using a passthrough shader.
-2. **3D pass** — depth test re-enabled; each `VirtualObject::draw()` uploads `model`, `view`, `projection` uniforms and calls the mesh's `glDrawArrays`.
-
-The projection matrix is currently a simple `glm::perspective` (60° FoV). A commented-out path using `buildProjectionFromIntrinsics` exists for a calibration-accurate projection.
-
-### 4. Coordinate Systems
-```
-OpenCV marker space  →  (scale Y,Z by -1)  →  OpenGL camera space
-                                               ↓ glm::inverse()
-                                           World / View matrix
-```
-
-## Key Files at a Glance
-
-| File | Responsibility |
-|---|---|
-| `main.cpp` | App loop: grab → upload → detect → draw |
-| `Camera.cpp/.h` | Frame capture + ArUco pose pipeline |
-| `CameraCalibration.h` | Intrinsics (fx, fy, cx, cy) + distortion coeffs |
-| `VirtualObject.cpp/.h` | Per-object transform + draw |
-| `Scene.cpp/.h` | Object container |
-| `Renderer.cpp/.h` | Background + 3D draw orchestration |
-| `CubeMesh.cpp/.h` | Test geometry |
-| `Shader.cpp/.h` | GLSL compile/link + uniform setters |
-| `Texture2D.cpp/.h` | OpenCV → OpenGL texture upload |
-| `FullscreenQuad.cpp/.h` | Background quad geometry |
-| `Pose.h` | `Pose` and `MarkerPose` structs |
-
-## Install prerequisites:
 ```
 brew install cmake ninja pkg-config
 ```
 
-Install vcpkg:
+### 2. vcpkg and its libraries
+
 ```
 git clone https://github.com/microsoft/vcpkg.git
-cd vcpkg
-./bootstrap-vcpkg.sh
-```
-Install required libraries:
-
-### Install with vcpkg 
-Install most of the libraries via vcpkg
-```bash
-./vcpkg install glfw3
-./vcpkg install glm
-#./vcpkg install imgui
-./vcpkg install glad
+cd vcpkg && ./bootstrap-vcpkg.sh
+./vcpkg install glfw3 glm glad
 ```
 
-### Build OpenCV from source
-Build OpenCV from source to have ArUco (part of opencv_contrib);
-opencv_contrib is not included if installing opencv via vcpkg.
+Tell the build where vcpkg is (add this to `~/.zshrc`):
 
-Clone both repos:
+```
+export VCPKG_ROOT=/path/to/vcpkg
+```
+
+### 3. OpenCV with the contrib modules
+
+The ArUco pose functions used here live in `opencv_contrib`, so OpenCV is built from source:
+
 ```
 git clone https://github.com/opencv/opencv.git
 git clone https://github.com/opencv/opencv_contrib.git
-cd opencv
-mkdir build && cd build
-```
-Run CMake pointing modules path:
-```
-cmake -D CMAKE_BUILD_TYPE=Release \
+cd opencv && mkdir build && cd build
+cmake -G Ninja -D CMAKE_BUILD_TYPE=Release \
       -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib/modules \
-      -D BUILD_EXAMPLES=OFF \
-      -D BUILD_TESTS=OFF \
-      -D BUILD_DOCS=OFF \
-      -D BUILD_opencv_world=ON \
+      -D BUILD_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_DOCS=OFF \
       -D CMAKE_INSTALL_PREFIX=/usr/local \
       ..
-```
-Build and install:
-```
-make -j$(sysctl -n hw.ncpu)
-sudo make install
+ninja && sudo ninja install
 ```
 
-## Build the ARch project
-Point the preset at your vcpkg checkout (once, e.g. in `~/.zshrc`):
-export VCPKG_ROOT=$HOME/software/vcpkg
+If OpenCV is installed somewhere else, add `-DOpenCV_DIR=<prefix>/lib/cmake/opencv4` to the configure command below.
 
-Build **ARch**:
+### 4. ARch
+
 ```
 cmake --preset vcpkg
 cmake --build build
 ```
-For clean build, before build command, do:
+
+## Run
+
+1. Print `assets/markers/aruco_6x6_250_id0.png` so that the black square measures **5.3 cm**. For another size, change `markerLength` in `AppConfig` (`src/main.cpp`).
+2. Start the app and point the camera at the marker:
+
 ```
-rm -rf build
-```
-Run the executable:
-```
-./build/ARch
+./build/ARch            # normal mode
+./build/ARch --debug    # adds depth / occlusion windows and marker outlines
 ```
 
-## Quick start orientation
+`Esc` quits. On first launch macOS asks for camera access.
 
-### Marker Setup
-Print an ArUco marker from `DICT_6X6_250` at **exactly 10 cm × 10 cm** (or update `markerLength` in `Camera.cpp`).
+Shaders are copied from `assets/shaders/` to `build/shaders/` on every build and loaded from the folder next to the executable, so the app can be started from any directory.
 
-### Shaders
-Place your GLSL shaders at:
-```
-aux/shaders/background.vert / .frag
-aux/shaders/model.vert / .frag
-```
-Shaders live in `assets/shaders/` and are copied to `build/shaders/` on every build;
-the executable loads them from the `shaders/` folder next to itself.
+### Settings
 
-### Code Overview
+Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera index, marker size, object size and material, depth method, occlusion threshold, and clip planes.
 
-1. Start in `main.cpp` — the loop is: grab frame → detect markers → update scene → render.
-2. Marker pose lives in `Camera::computePoseFromMarkers()` — that's where the CV↔GL math happens.
-3. To add a new object, create a `Mesh` subclass, wrap it in a `VirtualObject`, set its `localTransform`, and add it to the `Scene`.
-4. To fix AR anchoring, update `VirtualObject::draw()` to use `markerToWorld_ * local_` as the model matrix.
+## Limitations
+
+- **Occlusion and lighting are heuristics.** Depth is guessed from image edges in a single RGB frame, not measured, so occlusion is approximate.
+- **Approximate calibration.** The focal length is a fixed placeholder and lens distortion is ignored. Alignment with the marker is consistent, but metric distance is not exact.
+- **Single marker.** Only the first detected marker is used as the anchor.
+- **One test object.** The scene contains a cube; there is no model loading yet.
+
+## Roadmap
+
+- Load camera calibration from a file
+- Pose from `cv::solvePnP`, removing the dependency on `opencv_contrib`
+- Learned monocular depth (for example MiDaS) for real occlusion
+- Model loading (OBJ / glTF) for furniture placement
+- Plane detection for markerless anchoring
+- Unit tests for the projection and coordinate conversions
