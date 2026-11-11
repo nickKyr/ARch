@@ -16,12 +16,11 @@ uniform vec3 ambientColor;
 
 // Occlusion
 uniform sampler2D depthTexture;     // estimated real-world depth, stored top-down
-uniform float occlusionEnabled;     // 0 = off, 1 = on
+uniform bool occlusionEnabled;     // 0 = off, 1 = on
 uniform float occlusionThreshold;
 
 // Matrices
 uniform mat4 view;
-uniform mat4 projection;
 
 // Framebuffer size in pixels (not camera size: differs on Retina)
 uniform vec2 resolution;
@@ -33,7 +32,7 @@ void main() {
     vec3 normal = normalize(cross(dx, dy));
 
     // Occlusion test
-    if (occlusionEnabled > 0.5) {
+    if (occlusionEnabled) {
         vec2 screenUV = gl_FragCoord.xy / resolution; // 0..1, origin bottom-left
         screenUV.y = 1.0 - screenUV.y;                // depth map is stored top-down
 

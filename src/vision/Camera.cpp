@@ -1,7 +1,8 @@
 #include "Camera.h" 
 
 Camera::Camera(int index, float markerLength)
-    : markerLength_(markerLength)
+    : markerLength_(markerLength),
+      detector_(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250))
 {
     if (!cap_.open(index)) {
         throw std::runtime_error("Failed to open camera");
@@ -60,18 +61,7 @@ void Camera::computePoseFromMarkers() {
     hasPose_ = false;
     markerPoses_.clear();
 
-    cv::aruco::Dictionary dict =
-        cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
-    
-    cv::Ptr<cv::aruco::Dictionary> dictPtr =
-        cv::makePtr<cv::aruco::Dictionary>(dict);
-
-    cv::aruco::detectMarkers(
-        frame_,
-        dictPtr,
-        markerCorners_,
-        markerIds_
-    );
+    detector_.detectMarkers(frame_, markerCorners_, markerIds_);
     
     if (markerIds_.empty())
         return;

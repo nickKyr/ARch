@@ -18,6 +18,8 @@ message(STATUS "OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
 add_executable(ARch
     src/main.cpp
     src/vision/Camera.cpp
+    src/vision/DepthEstimator.cpp
+    src/vision/LightingEstimator.cpp
     src/render/CubeMesh.cpp
     src/render/FullscreenQuad.cpp
     src/render/Mesh.cpp

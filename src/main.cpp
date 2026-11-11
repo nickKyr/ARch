@@ -45,8 +45,8 @@ struct AppConfig {
     float cubeSize = 0.05f;              // metres
     float spinSpeed = 1.0f;              // radians per second
 
-    std::string depthMethod = "edge-based";
-    float markerDepth = 0.5f;            // normalised depth given to the marker ("marker-based" only)
+    DepthEstimator::Method depthMethod = DepthEstimator::Method::EdgeBased;
+    float markerDepth = 0.5f;            // normalised depth given to the marker (MarkerBased only)
     bool occlusionEnabled = true;
     float occlusionThreshold = 0.02f;
 
@@ -216,7 +216,7 @@ int main(int argc, char* argv[]) {
 
             // Occlusion (gl_FragCoord is in framebuffer pixels, hence the framebuffer size)
             modelShader.setVec2("resolution", glm::vec2(fbWidth, fbHeight));
-            modelShader.setFloat("occlusionEnabled", config.occlusionEnabled ? 1.0f : 0.0f);
+            modelShader.setBool("occlusionEnabled", config.occlusionEnabled);
             modelShader.setFloat("occlusionThreshold", config.occlusionThreshold);
             if (config.occlusionEnabled) {
                 depthEstimator.bindDepthTexture(1);

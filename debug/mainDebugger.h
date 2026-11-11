@@ -198,14 +198,14 @@ inline void checkOcclusionStatus(
         // Check what shader sees
         shader.use();
         
-        GLfloat actualValue;
+        GLint actualValue = 0;
         GLint location = glGetUniformLocation(shader.getID(), "occlusionEnabled");
         
         if (location == -1) {
             std::cout << "[error] ERROR: 'occlusionEnabled' uniform NOT FOUND in shader!" << std::endl;
-            std::cout << "   -> Check shader file has 'uniform float occlusionEnabled;'" << std::endl;
+            std::cout << "   -> Check shader file has 'uniform bool occlusionEnabled;'" << std::endl;
         } else {
-            glGetUniformfv(shader.getID(), location, &actualValue);
+            glGetUniformiv(shader.getID(), location, &actualValue);
             std::cout << "[ok] occlusionEnabled uniform location: " << location << std::endl;
             std::cout << "[ok] Actual value in shader: " << actualValue << std::endl;
         }

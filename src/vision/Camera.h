@@ -57,6 +57,8 @@ private:
     CameraCalibration calib_;
     
     float markerLength_;
+
+    cv::aruco::ArucoDetector detector_;
     
     // ArUco
     std::vector<int> markerIds_;
