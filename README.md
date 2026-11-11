@@ -147,3 +147,7 @@ Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera 
 - Model loading (OBJ / glTF) for furniture placement
 - Plane detection for markerless anchoring
 - Unit tests for the projection and coordinate conversions
+
+## License
+
+MIT. See [LICENSE](LICENSE).
