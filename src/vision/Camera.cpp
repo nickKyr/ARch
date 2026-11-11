@@ -62,53 +62,32 @@ void Camera::computePoseFromMarkers() {
     markerPoses_.clear();
 
     detector_.detectMarkers(frame_, markerCorners_, markerIds_);
-    
-    if (markerIds_.empty())
+    if (markerIds_.empty()) {
         return;
-
-    std::vector<cv::Vec3d> rvecs, tvecs;
-
-    cv::aruco::estimatePoseSingleMarkers(
-        markerCorners_,
-        markerLength_,
-        calib_.cameraMatrix(),
-        calib_.distCoeffs(),
-        rvecs,
-        tvecs
-    );
-
-    for (size_t i = 0; i < markerIds_.size(); ++i) {
-        markerPoses_.push_back({
-            markerIds_[i],
-            rvecs[i],
-            tvecs[i]
-        });
     }
 
-    // --- Build marker → camera matrix ---
-    cv::Mat R;
-    cv::Rodrigues(rvecs[0], R);
+    // Marker corners in the marker's own frame, in the order the detector reports
+    // them (top-left, top-right, bottom-right, bottom-left). SOLVEPNP_IPPE_SQUARE
+    // requires exactly this layout.
+    const float h = markerLength_ / 2.0f;
+    const std::vector<cv::Point3f> objectPoints = {
+        {-h,  h, 0.0f}, { h,  h, 0.0f}, { h, -h, 0.0f}, {-h, -h, 0.0f}};
 
-    glm::mat4 markerToCamera(1.0f);
-    for (int r = 0; r < 3; r++)
-        for (int c = 0; c < 3; c++)
-            markerToCamera[c][r] = (float)R.at<double>(r,c);
+    const cv::Mat cameraMatrix = calib_.cameraMatrix();
+    const cv::Mat distCoeffs = calib_.distCoeffs();
 
-    markerToCamera[3][0] = (float)tvecs[0][0];
-    markerToCamera[3][1] = (float)tvecs[0][1];
-    markerToCamera[3][2] = (float)tvecs[0][2];
+    for (size_t i = 0; i < markerIds_.size(); ++i) {
+        cv::Vec3d rvec, tvec;
+        if (cv::solvePnP(objectPoints, markerCorners_[i], cameraMatrix, distCoeffs,
+                         rvec, tvec, false, cv::SOLVEPNP_IPPE_SQUARE)) {
+            markerPoses_.push_back({markerIds_[i], rvec, tvec});
+        }
+    }
+    if (markerPoses_.empty()) {
+        return;
+    }
 
-    // OpenCV camera (Y down, Z forward) -> OpenGL camera (Y up, Z backward)
-    const glm::mat4 cvToGl =
-        glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, -1.0f));
-
-    // World frame = marker frame, rotated so +Y is the marker normal (Y-up),
-    // because ArUco's +Z points out of the marker.
-    const glm::mat4 worldToMarker =
-        glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-
-    // View matrix: world -> OpenGL camera
-    viewMatrix_ = cvToGl * markerToCamera * worldToMarker;
-
+    // The first marker anchors the world
+    viewMatrix_ = viewFromMarkerPose(markerPoses_.front().rvec, markerPoses_.front().tvec);
     hasPose_ = true;
 }

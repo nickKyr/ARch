@@ -5,8 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# OpenCV with the contrib "aruco" module. For a non-default install, configure
-# with -DOpenCV_DIR=<prefix>/lib/cmake/opencv4 (the "release" preset does this).
+# OpenCV 4.7+ (ArUco detection is part of the main objdetect module).
+# For a non-default install, configure with -DOpenCV_DIR=<prefix>/lib/cmake/opencv4.
 find_package(OpenCV REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
@@ -20,6 +20,7 @@ add_executable(ARch
     src/vision/Camera.cpp
     src/vision/DepthEstimator.cpp
     src/vision/LightingEstimator.cpp
+    src/vision/Pose.cpp
     src/render/CubeMesh.cpp
     src/render/FullscreenQuad.cpp
     src/render/Mesh.cpp
@@ -37,7 +38,6 @@ target_compile_options(ARch PRIVATE
 
 target_link_libraries(ARch PRIVATE
     ${OpenCV_LIBS}
-    opencv_aruco
     OpenGL::GL
     glfw
     glm::glm

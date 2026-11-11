@@ -16,7 +16,7 @@ A real-time augmented reality application in C++. It tracks a printed ArUco mark
 | Area | Technology |
 |---|---|
 | Language | C++20 |
-| Computer vision | OpenCV 4.7+ with the contrib `aruco` module |
+| Computer vision | OpenCV 4.7+ (ArUco detection, solvePnP) |
 | Rendering | OpenGL 4.1 core profile, GLFW, GLAD |
 | Math | GLM |
 | Build | CMake 3.21+, Ninja, vcpkg |
@@ -89,23 +89,15 @@ Tell the build where vcpkg is (add this to `~/.zshrc`):
 export VCPKG_ROOT=/path/to/vcpkg
 ```
 
-### 3. OpenCV with the contrib modules
+### 3. OpenCV
 
-The ArUco pose functions used here live in `opencv_contrib`, so OpenCV is built from source:
+Any OpenCV 4.7 or newer works; no contrib modules are needed.
 
-```
-git clone https://github.com/opencv/opencv.git
-git clone https://github.com/opencv/opencv_contrib.git
-cd opencv && mkdir build && cd build
-cmake -G Ninja -D CMAKE_BUILD_TYPE=Release \
-      -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib/modules \
-      -D BUILD_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_DOCS=OFF \
-      -D CMAKE_INSTALL_PREFIX=/usr/local \
-      ..
-ninja && sudo ninja install
+```bash
+brew install opencv
 ```
 
-If OpenCV is installed somewhere else, add `-DOpenCV_DIR=<prefix>/lib/cmake/opencv4` to the configure command below.
+If CMake does not find it, add `-DOpenCV_DIR=$(brew --prefix opencv)/lib/cmake/opencv4` to the configure command below.
 
 ### 4. ARch
 
@@ -142,7 +134,6 @@ Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera 
 ## Roadmap
 
 - Load camera calibration from a file
-- Pose from `cv::solvePnP`, removing the dependency on `opencv_contrib`
 - Learned monocular depth (for example MiDaS) for real occlusion
 - Model loading (OBJ / glTF) for furniture placement
 - Plane detection for markerless anchoring
