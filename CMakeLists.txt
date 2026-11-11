@@ -15,12 +15,17 @@ find_package(glad CONFIG REQUIRED)
 
 message(STATUS "OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
 
+
+# Pure math with no camera or GL dependency, shared by the app and the tests
+add_library(arch_math STATIC src/vision/Pose.cpp)
+target_include_directories(arch_math PUBLIC src)
+target_link_libraries(arch_math PUBLIC ${OpenCV_LIBS} glm::glm)
+
 add_executable(ARch
     src/main.cpp
     src/vision/Camera.cpp
     src/vision/DepthEstimator.cpp
     src/vision/LightingEstimator.cpp
-    src/vision/Pose.cpp
     src/render/CubeMesh.cpp
     src/render/FullscreenQuad.cpp
     src/render/Mesh.cpp
@@ -37,6 +42,7 @@ target_compile_options(ARch PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
 
 target_link_libraries(ARch PRIVATE
+    arch_math
     ${OpenCV_LIBS}
     OpenGL::GL
     glfw
@@ -56,3 +62,15 @@ add_dependencies(ARch copy_shaders)
 install(TARGETS ARch RUNTIME DESTINATION .)
 install(DIRECTORY assets/shaders DESTINATION .)
 install(DIRECTORY assets/markers DESTINATION . OPTIONAL)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Catch2 3 CONFIG REQUIRED)
+    add_executable(arch_tests
+        tests/test_pose.cpp
+        tests/test_projection.cpp
+    )
+    target_link_libraries(arch_tests PRIVATE arch_math Catch2::Catch2WithMain)
+    include(Catch)
+    catch_discover_tests(arch_tests)
+endif()
