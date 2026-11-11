@@ -19,7 +19,7 @@ A real-time augmented reality application in C++. It tracks a printed ArUco mark
 | Computer vision | OpenCV 4.7+ (ArUco detection, solvePnP) |
 | Rendering | OpenGL 4.1 core profile, GLFW, GLAD |
 | Math | GLM |
-| Build | CMake 3.21+, Ninja, vcpkg |
+| Build and tests | CMake 3.21+, Ninja, vcpkg, Catch2 |
 
 ## How it works
 
@@ -42,10 +42,12 @@ Each frame goes through four stages:
 ARch/
 ├── CMakeLists.txt
 ├── CMakePresets.json
+├── vcpkg.json              dependency manifest
 ├── assets/
 │   ├── shaders/            GLSL: background.*, model_occlusion.*
 │   └── markers/            printable ArUco marker
 ├── debug/                  debug visualisations used by --debug
+├── tests/                  unit tests (Catch2)
 └── src/
     ├── main.cpp            settings (AppConfig) and the frame loop
     ├── vision/
@@ -53,7 +55,7 @@ ARch/
     │   ├── CameraCalibration   intrinsics and the matching OpenGL projection
     │   ├── DepthEstimator      heuristic depth map (CPU + R32F texture)
     │   ├── LightingEstimator   smoothed lighting estimate
-    │   └── Pose                MarkerPose struct
+    │   └── Pose                marker pose and the OpenCV-to-OpenGL view matrix
     ├── scene/
     │   └── Scene               list of virtual objects
     └── render/
@@ -71,23 +73,24 @@ Developed and tested on macOS (Apple Silicon).
 
 ### 1. Tools
 
-```
+```bash
 brew install cmake ninja pkg-config
 ```
 
-### 2. vcpkg and its libraries
+### 2. vcpkg
 
-```
+```bash
 git clone https://github.com/microsoft/vcpkg.git
 cd vcpkg && ./bootstrap-vcpkg.sh
-./vcpkg install glfw3 glm glad
 ```
 
 Tell the build where vcpkg is (add this to `~/.zshrc`):
 
-```
+```bash
 export VCPKG_ROOT=/path/to/vcpkg
 ```
+
+The libraries listed in `vcpkg.json` (GLFW, GLM, GLAD, Catch2) are downloaded and built automatically the first time you configure.
 
 ### 3. OpenCV
 
@@ -101,17 +104,19 @@ If CMake does not find it, add `-DOpenCV_DIR=$(brew --prefix opencv)/lib/cmake/o
 
 ### 4. ARch
 
-```
+```bash
 cmake --preset vcpkg
 cmake --build build
 ```
+
+The first configure takes a few minutes while vcpkg builds the dependencies.
 
 ## Run
 
 1. Print `assets/markers/aruco_6x6_250_id0.png` so that the black square measures **5.3 cm**. For another size, change `markerLength` in `AppConfig` (`src/main.cpp`).
 2. Start the app and point the camera at the marker:
 
-```
+```bash
 ./build/ARch            # normal mode
 ./build/ARch --debug    # adds depth / occlusion windows and marker outlines
 ```
@@ -123,6 +128,15 @@ Shaders are copied from `assets/shaders/` to `build/shaders/` on every build and
 ### Settings
 
 Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera index, marker size, object size and material, depth method, occlusion threshold, and clip planes.
+
+## Tests
+
+Unit tests cover the camera math: the OpenCV-to-OpenGL pose conversion and the
+projection built from the intrinsics. They need no camera or window.
+
+```bash
+ctest --test-dir build --output-on-failure
+```
 
 ## Limitations
 
@@ -137,7 +151,6 @@ Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera 
 - Learned monocular depth (for example MiDaS) for real occlusion
 - Model loading (OBJ / glTF) for furniture placement
 - Plane detection for markerless anchoring
-- Unit tests for the projection and coordinate conversions
 
 ## License
 
