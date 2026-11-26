@@ -4,6 +4,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <iostream>
@@ -54,13 +55,18 @@ struct AppConfig {
     float zNear = 0.01f;
     float zFar = 100.0f;
 
-    glm::vec3 objectColor{1.0f, 0.5f, 0.3f};
+    float ambientStrength = 1.5f;              // x measured (linear) room colour
+    glm::vec3 objectColor{1.0f, 0.5f, 0.3f};   // sRGB, as picked in a colour picker
     Material material = kMetal;
 };
 
 fs::path resolveNextTo(const fs::path& exeDir, const std::string& p) {
     const fs::path path(p);
     return path.is_absolute() ? path : exeDir / path;
+}
+
+glm::vec3 srgbToLinear(const glm::vec3& c) {
+    return glm::vec3(std::pow(c.r, 2.2f), std::pow(c.g, 2.2f), std::pow(c.b, 2.2f));
 }
 
 // Directory of the running executable. Shaders are deployed next to it
@@ -201,8 +207,16 @@ int main(int argc, char* argv[]) {
             }
             const cv::Mat& frame = camera.frame();
 
+            // ---------------- Camera matrices ----------------
+            const bool markerDetected = camera.hasPose();
+            const glm::mat4 view = camera.getViewMatrix();
+            // Same intrinsics as the pose solver, so the overlay registers with the marker
+            const glm::mat4 projection =
+                camera.calibration().projection(camera.width(), camera.height(), config.zNear, config.zFar);
+
             if (config.occlusionEnabled) { depthEstimator.estimateDepth(frame, camera); }
-            const auto lighting = lightingEstimator.estimateLighting(frame);
+            const auto lighting =
+                lightingEstimator.estimateLighting(frame, camera.calibration(), view, markerDetected);
 
             // The estimators ran on the clean frame; marker outlines go on a copy only
             if (debugMode) {
@@ -213,13 +227,7 @@ int main(int argc, char* argv[]) {
                 cameraTex.update(frame.data);
             }
 
-            // ---------------- Camera matrices and scene update ----------------
-            const bool markerDetected = camera.hasPose();
-            const glm::mat4 view = camera.getViewMatrix();
-            // Same intrinsics as the pose solver, so the overlay registers with the marker
-            const glm::mat4 projection =
-                camera.calibration().projection(camera.width(), camera.height(), config.zNear, config.zFar);
-
+            // ---------------- Scene update ----------------
             cube->setRotation(glm::vec3(0.0f, config.spinSpeed * static_cast<float>(glfwGetTime()), 0.0f));
 
             if (debugMode) {
@@ -245,14 +253,14 @@ int main(int argc, char* argv[]) {
                 modelShader.setInt("depthTexture", 1);
             }
 
-            // Lighting estimated from the camera image
+            // Lighting estimated from the camera image (linear colours, world-space direction)
             modelShader.setVec3("lightDir", lighting.lightDirection);
-            modelShader.setFloat("ambientStrength", 0.3f + lighting.brightness * 0.2f);
-            modelShader.setFloat("roomBrightness", lighting.brightness);
+            modelShader.setFloat("keyStrength", lighting.keyStrength);
+            modelShader.setFloat("ambientStrength", config.ambientStrength);
             modelShader.setVec3("ambientColor", lighting.ambientColor);
 
             // Material
-            modelShader.setVec3("objectColor", config.objectColor);
+            modelShader.setVec3("objectColor", srgbToLinear(config.objectColor));
             modelShader.setFloat("specularStrength", config.material.specularStrength);
             modelShader.setFloat("shininess", config.material.shininess);
 

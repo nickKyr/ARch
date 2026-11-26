@@ -4,19 +4,19 @@ in vec3 FragPos;            // world-space position (world = marker frame, Y-up)
 
 out vec4 FragColor;
 
-// Lighting
-uniform vec3 lightDir;
-uniform vec3 objectColor;
-uniform float ambientStrength;
-uniform float roomBrightness;
+// Lighting (all colours LINEAR)
+uniform vec3 lightDir;          // world space, direction the light travels
+uniform float keyStrength;      // directional light intensity
+uniform vec3 objectColor;       // linear albedo
+uniform float ambientStrength;  // multiplier on the measured ambient colour
+uniform vec3 ambientColor;      // mean linear colour of the room (already carries its brightness)
 uniform vec3 cameraPosition;
 uniform float specularStrength;
 uniform float shininess;
-uniform vec3 ambientColor;
 
 // Occlusion
 uniform sampler2D depthTexture;     // real scene depth in METRES, stored top-down
-uniform bool occlusionEnabled;      // 0 = off, 1 = on
+uniform bool occlusionEnabled;
 uniform float occlusionThreshold;   // metres
 
 // Matrices
@@ -46,33 +46,28 @@ void main() {
     }
 
     // Lighting
-    vec3 ambient = ambientStrength * ambientColor * roomBrightness;
+    vec3 ambient = ambientStrength * ambientColor;
 
-    vec3 lightDirection = normalize(-lightDir);
-    float diff = max(dot(normal, lightDirection), 0.0);
-    vec3 diffuse = diff * vec3(1.0);
+    vec3 toLight = normalize(-lightDir);
+    float diff = max(dot(normal, toLight), 0.0);
+    vec3 diffuse = keyStrength * diff * vec3(1.0);
 
     vec3 viewDir = normalize(cameraPosition - FragPos);
-    vec3 reflectDir = reflect(-lightDirection, normal);
+    vec3 reflectDir = reflect(-toLight, normal);
     float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
-    vec3 specular = specularStrength * spec * vec3(1.0);
-
-    // Slight darkening with distance from the marker origin
-    float distanceFromMarker = length(FragPos);
-    float shadowFactor = 1.0 - clamp(distanceFromMarker * 0.1, 0.0, 0.3);
+    vec3 specular = keyStrength * specularStrength * spec * vec3(1.0);   // white highlight
 
     // Fake contact shadow near the marker plane (y = 0)
     float groundOcclusion = smoothstep(0.0, 0.05, FragPos.y) * 0.3 + 0.7;
 
     // Rim highlight
     float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
-    vec3 fresnelColor = vec3(0.1) * fresnel;
+    vec3 fresnelColor = vec3(0.04) * fresnel;
 
-    vec3 result = (ambient + diffuse + specular) * objectColor * shadowFactor * groundOcclusion
-                + fresnelColor;
+    vec3 result = (ambient + diffuse) * objectColor * groundOcclusion + specular + fresnelColor;
 
-    // Gamma correction
-    result = pow(result, vec3(1.0 / 2.2));
+    // Linear -> sRGB for display (the camera background is sRGB already)
+    result = pow(clamp(result, 0.0, 1.0), vec3(1.0 / 2.2));
 
     FragColor = vec4(result, 1.0);
 }

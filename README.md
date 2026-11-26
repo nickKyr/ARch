@@ -165,7 +165,7 @@ When a hook fixes a file (formatting, whitespace), the commit stops: review the 
 ## Limitations
 
 - **Learned depth is an estimate.** Its scale comes from one small marker, so it is accurate near the marker and less so far from it. Depth lags the image by the inference time (one to a few frames).
-- **Lighting is a heuristic.** Brightness, colour and light direction come from simple image statistics.
+- **Lighting is estimated.** The key light direction is found only when a light source is visible in the frame; otherwise the last known (initially overhead) direction is kept.
 - **Approximate calibration.** The focal length is a fixed placeholder and lens distortion is ignored. Alignment with the marker is consistent, but metric distance is not exact.
 - **Single marker.** Only the first detected marker is used as the anchor.
 - **One test object.** The scene contains a cube; there is no model loading yet.
