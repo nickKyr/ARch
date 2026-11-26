@@ -6,8 +6,7 @@
 #include <stdexcept>
 #include <algorithm>
 
-Shader::Shader(const std::string& vsPath,
-               const std::string& fsPath) {
+Shader::Shader(const std::string& vsPath, const std::string& fsPath) {
     const std::string vsCode = loadFile(vsPath);
     const std::string fsCode = loadFile(fsPath);
 
@@ -40,43 +39,24 @@ Shader::Shader(const std::string& vsPath,
     }
 }
 
-Shader::~Shader() {
-    glDeleteProgram(id);
+Shader::~Shader() { glDeleteProgram(id); }
+
+void Shader::use() const { glUseProgram(id); }
+
+void Shader::setMat4(const std::string& name, const glm::mat4& m) const {
+    glUniformMatrix4fv(glGetUniformLocation(id, name.c_str()), 1, GL_FALSE, &m[0][0]);
 }
 
-void Shader::use() const {
-    glUseProgram(id);
+void Shader::setVec3(const std::string& name, const glm::vec3& v) const {
+    glUniform3fv(glGetUniformLocation(id, name.c_str()), 1, &v[0]);
 }
 
-void Shader::setMat4(const std::string& name,
-                     const glm::mat4& m) const {
-    glUniformMatrix4fv(
-        glGetUniformLocation(id, name.c_str()),
-        1, GL_FALSE, &m[0][0]
-    );
-}
-
-void Shader::setVec3(const std::string& name,
-                     const glm::vec3& v) const {
-    glUniform3fv(
-        glGetUniformLocation(id, name.c_str()),
-        1, &v[0]
-    );
-}
-
-void Shader::setVec2(const std::string& name,
-                     const glm::vec2& v) const {
-    glUniform2fv(
-        glGetUniformLocation(id, name.c_str()),
-        1, &v[0]
-    );
+void Shader::setVec2(const std::string& name, const glm::vec2& v) const {
+    glUniform2fv(glGetUniformLocation(id, name.c_str()), 1, &v[0]);
 }
 
 void Shader::setInt(const std::string& name, int value) const {
-    glUniform1i(
-        glGetUniformLocation(id, name.c_str()),
-        value
-    );
+    glUniform1i(glGetUniformLocation(id, name.c_str()), value);
 }
 
 void Shader::setBool(const std::string& name, bool value) const {
@@ -87,9 +67,7 @@ void Shader::setFloat(const std::string& name, float value) const {
     glUniform1f(glGetUniformLocation(id, name.c_str()), value);
 }
 
-unsigned int Shader::compileShader(unsigned int type,
-                                   const std::string& source,
-                                   const std::string& path) {
+unsigned int Shader::compileShader(unsigned int type, const std::string& source, const std::string& path) {
     GLuint shader = glCreateShader(type);
     const char* src = source.c_str();
     glShaderSource(shader, 1, &src, nullptr);

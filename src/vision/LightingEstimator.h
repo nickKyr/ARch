@@ -7,13 +7,12 @@
 // smoothed over time, so virtual objects roughly match the room.
 class LightingEstimator {
 public:
-
     struct LightingInfo {
-        float brightness = 0.0f;         // mean luminance, 0..1
-        glm::vec3 ambientColor{0.0f};    // mean frame colour, 0..1
-        glm::vec3 lightDirection{0.0f, -1.0f, 0.0f};  // direction the light travels
-        float lightIntensity = 0.0f;     // brightest pixel, 0..1
-        float contrast = 0.0f;           // luminance standard deviation, 0..1
+        float brightness = 0.0f;                       // mean luminance, 0..1
+        glm::vec3 ambientColor{0.0f};                  // mean frame colour, 0..1
+        glm::vec3 lightDirection{0.0f, -1.0f, 0.0f};   // direction the light travels
+        float lightIntensity = 0.0f;                   // brightest pixel, 0..1
+        float contrast = 0.0f;                         // luminance standard deviation, 0..1
     };
 
     // rgbFrame: 8-bit RGB. Returns the temporally smoothed estimate.
@@ -22,7 +21,6 @@ public:
     const LightingInfo& getCurrentLighting() const { return current_; }
 
 private:
-
     void smooth(const LightingInfo& sample);
 
     LightingInfo current_{};

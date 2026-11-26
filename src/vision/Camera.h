@@ -11,34 +11,31 @@
 
 class Camera {
 public:
-    
     // Pose of the anchor marker for the current frame (OpenCV camera frame)
     struct AnchorPose {
-        cv::Matx33d R;     // marker -> camera
-        cv::Vec3d t;       // metres
-        bool fresh;        // detected in this frame
+        cv::Matx33d R;   // marker -> camera
+        cv::Vec3d t;     // metres
+        bool fresh;      // detected in this frame
     };
 
     // markerLength: side of the printed marker's black square, in metres
     explicit Camera(int index = 0, float markerLength = 0.053f);
-    
+
     bool grabFrame();
-    
+
     const cv::Mat& frame() const;
 
     int width() const;
-    
+
     int height() const;
-    
+
     const CameraCalibration& calibration() const;
 
     // World -> OpenGL camera. World is the marker frame with +Y as the marker normal.
     // Identity until a marker has been seen in the current frame.
     glm::mat4 getViewMatrix() const;
 
-    const std::vector<MarkerPose>& markerPoses() const {
-        return markerPoses_;
-    }
+    const std::vector<MarkerPose>& markerPoses() const { return markerPoses_; }
 
     bool hasPose() const { return hasPose_; }
 
@@ -46,32 +43,28 @@ public:
 
     float markerLength() const { return markerLength_; }
 
-    const std::vector<std::vector<cv::Point2f>>& markerCorners() const {
-        return markerCorners_;
-    }
-    
+    const std::vector<std::vector<cv::Point2f>>& markerCorners() const { return markerCorners_; }
+
     // Debug overlay: draws detected marker outlines onto `image` (never onto frame_)
     void drawMarkers(cv::Mat& image) const {
-        if (!markerIds_.empty()) {
-            cv::aruco::drawDetectedMarkers(image, markerCorners_, markerIds_);
-        }
+        if (!markerIds_.empty()) { cv::aruco::drawDetectedMarkers(image, markerCorners_, markerIds_); }
     }
 
 private:
     cv::VideoCapture cap_;
-    
+
     cv::Mat frame_;
-    
-    int width_; // camera sensor
-    
-    int height_; // camera sensor
-    
+
+    int width_;   // camera sensor
+
+    int height_;   // camera sensor
+
     CameraCalibration calib_;
-    
+
     float markerLength_;
 
     cv::aruco::ArucoDetector detector_;
-    
+
     // ArUco
     std::vector<int> markerIds_;
 
@@ -87,5 +80,5 @@ private:
     std::optional<AnchorPose> anchorPose_;
 
     // update viewMatrix_
-    void computePoseFromMarkers();    
+    void computePoseFromMarkers();
 };

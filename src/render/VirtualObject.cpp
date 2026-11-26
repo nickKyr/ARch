@@ -5,8 +5,7 @@
 #include "Mesh.h"
 #include "Shader.h"
 
-VirtualObject::VirtualObject(std::shared_ptr<Mesh> mesh)
-    : mesh_(std::move(mesh)) {}
+VirtualObject::VirtualObject(std::shared_ptr<Mesh> mesh) : mesh_(std::move(mesh)) {}
 
 glm::mat4 VirtualObject::modelMatrix() const {
     const glm::mat4 I(1.0f);

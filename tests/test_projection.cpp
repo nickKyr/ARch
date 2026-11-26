@@ -29,7 +29,7 @@ glm::vec3 toNdc(const glm::mat4& projection, const glm::vec3& glPoint) {
     return glm::vec3(clip) / clip.w;
 }
 
-} // namespace
+}   // namespace
 
 TEST_CASE("Projection agrees with the OpenCV pinhole model") {
     const CameraCalibration calib = testCalibration();
@@ -61,8 +61,7 @@ TEST_CASE("Centred principal point puts the optical axis at the screen centre") 
     c.cx = kWidth / 2.0f;
     c.cy = kHeight / 2.0f;
 
-    const glm::vec3 ndc = toNdc(c.projection(kWidth, kHeight, kNear, kFar),
-                                glm::vec3(0.0f, 0.0f, -1.0f));
+    const glm::vec3 ndc = toNdc(c.projection(kWidth, kHeight, kNear, kFar), glm::vec3(0.0f, 0.0f, -1.0f));
     CHECK_THAT(ndc.x, WithinAbs(0.0, 1e-6));
     CHECK_THAT(ndc.y, WithinAbs(0.0, 1e-6));
 }

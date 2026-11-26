@@ -9,11 +9,11 @@ Draws geometry
 class Mesh {
 public:
     Mesh() = default;
-    
+
     Mesh(const Mesh&) = delete;
-    
+
     Mesh& operator=(const Mesh&) = delete;
-    
+
     virtual ~Mesh();
 
     virtual void draw() const = 0;

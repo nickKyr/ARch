@@ -16,7 +16,7 @@ glm::vec3 toCamera(const glm::mat4& view, const glm::vec3& worldPoint) {
     return glm::vec3(view * glm::vec4(worldPoint, 1.0f));
 }
 
-} // namespace
+}   // namespace
 
 TEST_CASE("Marker one metre in front of the camera lands on the OpenGL -Z axis") {
     // OpenCV: camera looks along +Z. OpenGL: camera looks along -Z.
@@ -40,8 +40,7 @@ TEST_CASE("OpenCV Y-down becomes OpenGL Y-up") {
 TEST_CASE("World +Y is the marker normal") {
     // Marker facing the camera: rotated 180 degrees about X, one metre away.
     // A point 10 cm "above" the marker must be 10 cm closer to the camera.
-    const glm::mat4 view =
-        viewFromMarkerPose({glm::pi<double>(), 0.0, 0.0}, {0.0, 0.0, 1.0});
+    const glm::mat4 view = viewFromMarkerPose({glm::pi<double>(), 0.0, 0.0}, {0.0, 0.0, 1.0});
 
     const glm::vec3 p = toCamera(view, glm::vec3(0.0f, 0.1f, 0.0f));
     CHECK_THAT(p.x, WithinAbs(0.0, kTol));

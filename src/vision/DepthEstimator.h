@@ -24,21 +24,15 @@ class Camera;
 //   MarkerBased       Marker region at the marker's measured distance; edges 30% nearer.
 class DepthEstimator {
 public:
-
-    enum class Method {
-        EdgeBased,
-        VerticalGradient,
-        MarkerBased,
-        Learned
-    };
+    enum class Method { EdgeBased, VerticalGradient, MarkerBased, Learned };
 
     struct Settings {
         Method method = Method::Learned;
-        std::string modelPath;            // .onnx, required for Learned
-        bool modelExpectsBGR = true;      // channel order the network was trained with
-        int inputSize = 256;              // network input (square)
-        int outputWidth = 320;            // depth map width for Learned (height keeps the aspect)
-        float maxDepth = 10.0f;           // metres; "nothing here" value
+        std::string modelPath;         // .onnx, required for Learned
+        bool modelExpectsBGR = true;   // channel order the network was trained with
+        int inputSize = 256;           // network input (square)
+        int outputWidth = 320;         // depth map width for Learned (height keeps the aspect)
+        float maxDepth = 10.0f;        // metres; "nothing here" value
     };
 
     DepthEstimator(int frameWidth, int frameHeight, const Settings& settings);
@@ -64,7 +58,6 @@ public:
     bool hasMetricScale() const;
 
 private:
-
     void estimateFromEdges(const cv::Mat& gray, const cv::Mat& markerMask);
 
     void estimateFromVerticalGradient(const cv::Mat& gray, const cv::Mat& markerMask);
@@ -83,6 +76,6 @@ private:
 
     GLuint depthTexture_ = 0;
 
-    struct LearnedWorker;                    // MiDaS + scale fit on a background thread
+    struct LearnedWorker;   // MiDaS + scale fit on a background thread
     std::unique_ptr<LearnedWorker> learned_;
 };

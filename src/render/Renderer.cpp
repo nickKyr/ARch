@@ -11,14 +11,10 @@ void Renderer::drawBackground(const Shader& shader, const Texture2D& texture) {
     glEnable(GL_DEPTH_TEST);
 }
 
-void Renderer::drawVirtualObjects(
-    const Shader& shader,
-    const std::vector<std::shared_ptr<VirtualObject>>& objects,
-    const glm::mat4& view,
-    const glm::mat4& projection) {
+void Renderer::drawVirtualObjects(const Shader& shader,
+                                  const std::vector<std::shared_ptr<VirtualObject>>& objects,
+                                  const glm::mat4& view, const glm::mat4& projection) {
     shader.setMat4("view", view);
     shader.setMat4("projection", projection);
-    for (const auto& obj : objects) {
-        obj->draw(shader);
-    }
+    for (const auto& obj : objects) { obj->draw(shader); }
 }

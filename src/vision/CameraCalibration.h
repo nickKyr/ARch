@@ -11,20 +11,12 @@ struct CameraCalibration {
     float fx, fy;
     float cx, cy;
 
-
     // Build camera matrix from fx, fy, cx, cy
-    cv::Mat cameraMatrix()const {
-        return (cv::Mat_<double>(3,3) <<
-        fx, 0, cx,
-        0,  fy, cy,
-        0,  0,  1);
-    }
+    cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3, 3) << fx, 0, cx, 0, fy, cy, 0, 0, 1); }
 
     // assume no lens distortion
-    cv::Mat distCoeffs()const {
-        return cv::Mat::zeros(1, 5, CV_64F);
-    }
-    
+    cv::Mat distCoeffs() const { return cv::Mat::zeros(1, 5, CV_64F); }
+
     // OpenGL projection matching these intrinsics (image origin top-left, GL camera looks down -Z)
     glm::mat4 projection(int width, int height, float zNear, float zFar) const {
         glm::mat4 P(0.0f);
@@ -37,5 +29,4 @@ struct CameraCalibration {
         P[3][2] = -2.0f * zFar * zNear / (zFar - zNear);
         return P;
     }
-
 };

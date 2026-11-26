@@ -22,13 +22,9 @@ constexpr float kLegacyNear = 0.1f;
 constexpr float kLegacyRange = 1.5f;
 constexpr float kLegacyFar = 0.9f;
 
-cv::Mat rectKernel(int size) {
-    return cv::getStructuringElement(cv::MORPH_RECT, cv::Size(size, size));
-}
+cv::Mat rectKernel(int size) { return cv::getStructuringElement(cv::MORPH_RECT, cv::Size(size, size)); }
 
-void legacyToMetres(cv::Mat& d) {
-    d.convertTo(d, CV_32F, kLegacyRange, kLegacyNear);
-}
+void legacyToMetres(cv::Mat& d) { d.convertTo(d, CV_32F, kLegacyRange, kLegacyNear); }
 
 // Filled, slightly grown polygons of all detected markers
 cv::Mat markerMask(const cv::Size& size, const std::vector<std::vector<cv::Point2f>>& corners) {
@@ -58,16 +54,16 @@ double median(std::vector<double> v) {
     return *mid;
 }
 
-} // namespace
+}   // namespace
 
 // ---------------------------------------------------------------------------
 // Learned depth: MiDaS v2.1 small on a worker thread, scaled with the marker
 // ---------------------------------------------------------------------------
 struct DepthEstimator::LearnedWorker {
     struct Job {
-        cv::Mat input;                       // RGB, inputSize x inputSize
-        std::optional<Camera::AnchorPose> anchor;  // only fresh poses
-        CameraCalibration calib;             // intrinsics of the frame
+        cv::Mat input;                              // RGB, inputSize x inputSize
+        std::optional<Camera::AnchorPose> anchor;   // only fresh poses
+        CameraCalibration calib;                    // intrinsics of the frame
         float markerLength = 0.0f;
     };
 
@@ -92,7 +88,7 @@ struct DepthEstimator::LearnedWorker {
     void submit(Job job) {
         {
             std::lock_guard<std::mutex> lock(mutex);
-            pending = std::move(job);    // latest frame wins; older pending jobs are dropped
+            pending = std::move(job);   // latest frame wins; older pending jobs are dropped
         }
         wake.notify_one();
     }
@@ -138,7 +134,7 @@ struct DepthEstimator::LearnedWorker {
         static const double mean[3] = {0.485, 0.456, 0.406};
         static const double stdv[3] = {0.229, 0.224, 0.225};
         std::vector<cv::Mat> ch;
-        cv::split(rgb, ch);                                  // R, G, B
+        cv::split(rgb, ch);   // R, G, B
         for (int c = 0; c < 3; ++c) {
             ch[c].convertTo(ch[c], CV_32F, 1.0 / (255.0 * stdv[c]), -mean[c] / stdv[c]);
         }
@@ -148,7 +144,7 @@ struct DepthEstimator::LearnedWorker {
 
         const cv::Mat blob = cv::dnn::blobFromImage(normalized);   // NCHW, no scaling, no swap
         net.setInput(blob);
-        cv::Mat out = net.forward();                                // 1x256x256 (or 1x1x256x256)
+        cv::Mat out = net.forward();   // 1x256x256 (or 1x1x256x256)
 
         const int n = settings.inputSize;
         CV_Assert(out.total() == static_cast<size_t>(n) * n);
@@ -172,9 +168,9 @@ struct DepthEstimator::LearnedWorker {
         for (int gy = 0; gy < kGrid; ++gy) {
             for (int gx = 0; gx < kGrid; ++gx) {
                 const cv::Vec3d p(-h + 2 * h * gx / (kGrid - 1), -h + 2 * h * gy / (kGrid - 1), 0.0);
-                const cv::Vec3d P = R * p + t;                       // camera frame, metres
+                const cv::Vec3d P = R * p + t;   // camera frame, metres
                 if (P[2] <= 0.01) continue;
-                const double u = K.fx * P[0] / P[2] + K.cx;          // frame pixels
+                const double u = K.fx * P[0] / P[2] + K.cx;   // frame pixels
                 const double v = K.fy * P[1] / P[2] + K.cy;
                 if (u < 0 || v < 0 || u >= frameW || v >= frameH) continue;
                 const float rv = sampleBilinear(rel, float(u) * sx, float(v) * sy);
@@ -195,27 +191,39 @@ struct DepthEstimator::LearnedWorker {
         if ((*mx - *mn) / *mx > 0.15) {
             double sr = 0, sz = 0, srr = 0, srz = 0;
             for (size_t i = 0; i < r.size(); ++i) {
-                sr += r[i]; sz += iz[i]; srr += r[i] * r[i]; srz += r[i] * iz[i];
+                sr += r[i];
+                sz += iz[i];
+                srr += r[i] * r[i];
+                srz += r[i] * iz[i];
             }
             const double nn = static_cast<double>(r.size());
             const double den = nn * srr - sr * sr;
             if (std::abs(den) > 1e-12) {
                 const double s2 = (nn * srz - sr * sz) / den;
                 const double b2 = (sz - s2 * sr) / nn;
-                if (s2 > 0.0) { s = s2; b = b2; }
+                if (s2 > 0.0) {
+                    s = s2;
+                    b = b2;
+                }
             }
         }
 
         // Temporal smoothing of the scale (the network's own scale drifts frame to frame)
-        if (!hasScale) { scale = s; shift = b; hasScale = true; }
-        else { scale += 0.3 * (s - scale); shift += 0.3 * (b - shift); }
+        if (!hasScale) {
+            scale = s;
+            shift = b;
+            hasScale = true;
+        } else {
+            scale += 0.3 * (s - scale);
+            shift += 0.3 * (b - shift);
+        }
         return true;
     }
 
     cv::Mat process(const Job& job) {
         const cv::Mat rel = infer(job.input);
-        fitScale(rel, job);                 // keeps the previous scale if the marker is not visible
-        if (!hasScale) return {};           // no metric scale yet: no occlusion
+        fitScale(rel, job);         // keeps the previous scale if the marker is not visible
+        if (!hasScale) return {};   // no metric scale yet: no occlusion
 
         cv::Mat denom = rel * scale + shift;              // metric inverse depth
         cv::max(denom, 1.0 / settings.maxDepth, denom);   // far / invalid -> maxDepth
@@ -245,7 +253,6 @@ struct DepthEstimator::LearnedWorker {
 
 DepthEstimator::DepthEstimator(int frameWidth, int frameHeight, const Settings& settings)
     : frameWidth_(frameWidth), frameHeight_(frameHeight), settings_(settings) {
-
     cv::Size size(frameWidth, frameHeight);
     if (settings_.method == Method::Learned) {
         learned_ = std::make_unique<LearnedWorker>(settings_, frameWidth, frameHeight);
@@ -257,8 +264,8 @@ DepthEstimator::DepthEstimator(int frameWidth, int frameHeight, const Settings& 
     glGenTextures(1, &depthTexture_);
     glBindTexture(GL_TEXTURE_2D, depthTexture_);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, size.width, size.height, 0,
-                 GL_RED, GL_FLOAT, depthMap_.ptr<float>());
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, size.width, size.height, 0, GL_RED, GL_FLOAT,
+                 depthMap_.ptr<float>());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -279,8 +286,8 @@ void DepthEstimator::estimateDepth(const cv::Mat& rgbFrame, const Camera& camera
 
     if (settings_.method == Method::Learned) {
         LearnedWorker::Job job;
-        cv::resize(rgbFrame, job.input, cv::Size(settings_.inputSize, settings_.inputSize),
-                   0, 0, cv::INTER_AREA);
+        cv::resize(rgbFrame, job.input, cv::Size(settings_.inputSize, settings_.inputSize), 0, 0,
+                   cv::INTER_AREA);
         if (camera.anchorPose() && camera.anchorPose()->fresh) job.anchor = camera.anchorPose();
         job.calib = camera.calibration();
         job.markerLength = camera.markerLength();
@@ -295,17 +302,10 @@ void DepthEstimator::estimateDepth(const cv::Mat& rgbFrame, const Camera& camera
     const cv::Mat mask = markerMask(gray.size(), camera.markerCorners());
 
     switch (settings_.method) {
-        case Method::EdgeBased:
-            estimateFromEdges(gray, mask);
-            break;
-        case Method::VerticalGradient:
-            estimateFromVerticalGradient(gray, mask);
-            break;
-        case Method::MarkerBased:
-            estimateFromMarker(gray, mask, camera);
-            break;
-        case Method::Learned:
-            break;
+        case Method::EdgeBased: estimateFromEdges(gray, mask); break;
+        case Method::VerticalGradient: estimateFromVerticalGradient(gray, mask); break;
+        case Method::MarkerBased: estimateFromMarker(gray, mask, camera); break;
+        case Method::Learned: break;
     }
 
     uploadDepthToGPU();
@@ -348,14 +348,11 @@ void DepthEstimator::estimateFromVerticalGradient(const cv::Mat& gray, const cv:
     legacyToMetres(depthMap_);
 }
 
-void DepthEstimator::estimateFromMarker(
-    const cv::Mat& gray, const cv::Mat& mask, const Camera& camera) {
+void DepthEstimator::estimateFromMarker(const cv::Mat& gray, const cv::Mat& mask, const Camera& camera) {
     depthMap_.setTo(settings_.maxDepth);
 
     const auto& anchor = camera.anchorPose();
-    if (!anchor) {
-        return;
-    }
+    if (!anchor) { return; }
     const float markerDepth = static_cast<float>(anchor->t[2]);   // measured, metres
 
     // Anything with edges outside the marker is assumed to be between the marker and the camera
@@ -372,6 +369,6 @@ void DepthEstimator::uploadDepthToGPU() {
     // depthMap_ is top-down like the camera frame; the shader flips Y when sampling
     glBindTexture(GL_TEXTURE_2D, depthTexture_);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, depthMap_.cols, depthMap_.rows,
-                    GL_RED, GL_FLOAT, depthMap_.ptr<float>());
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, depthMap_.cols, depthMap_.rows, GL_RED, GL_FLOAT,
+                    depthMap_.ptr<float>());
 }

@@ -146,6 +146,22 @@ projection built from the intrinsics. They need no camera or window.
 ctest --test-dir build --output-on-failure
 ```
 
+## Git hooks
+
+Commits and pushes are checked by [pre-commit](https://pre-commit.com) (`.pre-commit-config.yaml`):
+
+- **pre-commit:** clang-format on staged C++ files (style in `.clang-format`), trailing whitespace, final newline, YAML/JSON syntax, no files over 2 MB.
+- **pre-push:** configure (first time only), build, run all tests. The push is aborted if anything fails.
+
+One-time setup per clone:
+
+```bash
+brew install pre-commit
+pre-commit install          # installs both hooks
+```
+
+When a hook fixes a file (formatting, whitespace), the commit stops: review the change, `git add` it and commit again. `pre-commit run --all-files` runs the commit hooks by hand; `--no-verify` skips them once.
+
 ## Limitations
 
 - **Learned depth is an estimate.** Its scale comes from one small marker, so it is accurate near the marker and less so far from it. Depth lags the image by the inference time (one to a few frames).

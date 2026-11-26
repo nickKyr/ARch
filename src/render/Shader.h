@@ -9,10 +9,8 @@ GPU abstraction
 */
 class Shader {
 public:
+    Shader(const std::string& vertexPath, const std::string& fragmentPath);
 
-    Shader(const std::string& vertexPath,
-           const std::string& fragmentPath);
-    
     // Owns a GL program: copying would delete it twice
     Shader(const Shader&) = delete;
 
@@ -23,7 +21,7 @@ public:
     void use() const;
 
     void setInt(const std::string& name, int value) const;
-    
+
     void setBool(const std::string& name, bool value) const;
 
     void setFloat(const std::string& name, float value) const;
@@ -35,13 +33,11 @@ public:
     void setVec2(const std::string& name, const glm::vec2& value) const;
 
     int getID() const { return id; }
-    
+
 private:
+    unsigned int id = 0;   // OpenGL shader program ID
 
-    unsigned int id = 0; // OpenGL shader program ID
+    unsigned int compileShader(unsigned int type, const std::string& source, const std::string& path);
 
-    unsigned int compileShader(unsigned int type, const std::string& source,
-                               const std::string& path);
-    
     std::string loadFile(const std::string& path) const;
 };

@@ -1,0 +1,90 @@
+# Git hooks, managed by pre-commit (https://pre-commit.com).
+#
+#   pre-commit: clang-format on the staged C++ files, trailing whitespace,
+#               end-of-file newline, YAML/JSON syntax, no large files.
+#   pre-push:   configure (first time), build, run all tests; the push is
+#               aborted if anything fails.
+#
+# One-time setup per clone:
+#   brew install pre-commit        (or: pip install pre-commit)
+#   pre-commit install             # installs both hooks (see default_install_hook_types)
+#
+# Run by hand:   pre-commit run --all-files                      (the pre-commit hooks)
+#                pre-commit run --hook-stage pre-push --all-files
+# Skip once:     git commit --no-verify   /   git push --no-verify
+
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json        # vcpkg.json, CMakePresets.json
+      - id: check-added-large-files
+        args: [--maxkb=2048]   # the ONNX depth model (~80 MB) stays out of git; see .gitignore
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v18.1.8
+    hooks:
+      - id: clang-format
+        types_or: [c++]
+        stages: [pre-commit]
+
+  - repo: local
+    hooks:
+      - id: build-and-test
+        name: build and run all tests
+        language: system
+        stages: [pre-push]
+        always_run: true        # run even if the pushed commits match no files
+        pass_filenames: false   # the script takes no file arguments
+        verbose: true           # show the build/test output on success too
+        entry: sh
+        args:
+          - -c
+          - |
+            # GUI git clients don't load your shell profile; make Homebrew tools visible.
+            export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+            BUILD_DIR=build   # binaryDir of the "vcpkg" preset in CMakePresets.json
+
+            # The hook tests the working tree, which may differ from the commits being pushed.
+            if ! git diff --quiet || ! git diff --cached --quiet; then
+                echo "pre-push: warning: uncommitted changes; testing the working tree, not exactly what is pushed"
+            fi
+
+            # Configure only if the build folder doesn't exist yet (first run / after rm -rf build).
+            if [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
+                # The preset needs VCPKG_ROOT, which GUI clients may not see: try the usual places.
+                if [ -z "$VCPKG_ROOT" ]; then
+                    for d in "$HOME/vcpkg" "$HOME/dev/vcpkg" /opt/vcpkg; do
+                        [ -f "$d/scripts/buildsystems/vcpkg.cmake" ] && VCPKG_ROOT="$d" && break
+                    done
+                fi
+                [ -n "$VCPKG_ROOT" ] || { echo "pre-push: VCPKG_ROOT is not set (see README, Build)"; exit 1; }
+                export VCPKG_ROOT
+
+                # Homebrew OpenCV, if CMake would not find it on its own
+                OPENCV_ARG=""
+                if command -v brew >/dev/null 2>&1; then
+                    OCV="$(brew --prefix opencv 2>/dev/null)/lib/cmake/opencv4"
+                    [ -d "$OCV" ] && OPENCV_ARG="-DOpenCV_DIR=$OCV"
+                fi
+
+                echo "pre-push: configuring $BUILD_DIR (first run takes a few minutes: vcpkg) ..."
+                cmake --preset vcpkg $OPENCV_ARG || { echo "pre-push: cmake configure FAILED"; exit 1; }
+            fi
+
+            echo "pre-push: building ..."
+            cmake --build "$BUILD_DIR" --parallel || { echo "pre-push: build FAILED, push aborted"; exit 1; }
+
+            # The app itself needs a camera and a window, so only the unit tests run here.
+            echo "pre-push: running tests ..."
+            ctest --test-dir "$BUILD_DIR" --output-on-failure || {
+                echo "pre-push: tests FAILED, push aborted (use 'git push --no-verify' to skip)"
+                exit 1
+            }
+
+            echo "pre-push: all tests passed"

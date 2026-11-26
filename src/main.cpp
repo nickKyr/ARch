@@ -41,15 +41,15 @@ constexpr Material kMatte{0.1f, 4.0f};
 
 struct AppConfig {
     int cameraIndex = 0;
-    float markerLength = 0.053f;         // side of the printed marker, metres
-    float cubeSize = 0.05f;              // metres
-    float spinSpeed = 1.0f;              // radians per second
+    float markerLength = 0.053f;   // side of the printed marker, metres
+    float cubeSize = 0.05f;        // metres
+    float spinSpeed = 1.0f;        // radians per second
 
     DepthEstimator::Method depthMethod = DepthEstimator::Method::Learned;
-    std::string depthModel = "models/midas_v21_small_256.onnx";  // relative to the executable
-    bool depthModelExpectsBGR = true;    // flip if the depth map looks wrong
+    std::string depthModel = "models/midas_v21_small_256.onnx";   // relative to the executable
+    bool depthModelExpectsBGR = true;                             // flip if the depth map looks wrong
     bool occlusionEnabled = true;
-    float occlusionThreshold = 0.03f;    // metres
+    float occlusionThreshold = 0.03f;   // metres
 
     float zNear = 0.01f;
     float zFar = 100.0f;
@@ -81,10 +81,9 @@ fs::path executableDir(const char* argv0) {
     return fs::absolute(argv0, ec).parent_path();
 }
 
-} // namespace
+}   // namespace
 
 int main(int argc, char* argv[]) {
-
     AppConfig config;
     const fs::path exeDir = executableDir(argv[0]);
 
@@ -97,21 +96,22 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--depth" && hasValue) {
             const std::string m = argv[++i];
             using M = DepthEstimator::Method;
-            config.depthMethod = m == "edges" ? M::EdgeBased : m == "gradient" ? M::VerticalGradient
-                               : m == "marker" ? M::MarkerBased : M::Learned;
+            config.depthMethod = m == "edges"      ? M::EdgeBased
+                                 : m == "gradient" ? M::VerticalGradient
+                                 : m == "marker"   ? M::MarkerBased
+                                                   : M::Learned;
         } else if (arg == "--no-occlusion") {
             config.occlusionEnabled = false;
         } else {
-            std::cerr << "Unknown argument " << arg << "\n"
+            std::cerr << "Unknown argument " << arg
+                      << "\n"
                          "Usage: ARch [--debug] [--depth learned|edges|gradient|marker] "
                          "[--no-occlusion]\n";
             return 2;
         }
     }
 
-    if (debugMode) {
-        std::cout << "[debug] Debug mode enabled\n";
-    }
+    if (debugMode) { std::cout << "[debug] Debug mode enabled\n"; }
 
     // ---------------- Window and GL context ----------------
     if (!glfwInit()) {
@@ -148,13 +148,11 @@ int main(int argc, char* argv[]) {
         Camera camera(config.cameraIndex, config.markerLength);
         std::cout << "Camera: " << camera.width() << "x" << camera.height() << std::endl;
 
-
         DepthEstimator::Settings depthSettings;
         depthSettings.method = config.depthMethod;
         depthSettings.modelPath = resolveNextTo(exeDir, config.depthModel).string();
         depthSettings.modelExpectsBGR = config.depthModelExpectsBGR;
-        if (depthSettings.method == DepthEstimator::Method::Learned &&
-            !fs::exists(depthSettings.modelPath)) {
+        if (depthSettings.method == DepthEstimator::Method::Learned && !fs::exists(depthSettings.modelPath)) {
             std::cerr << "Depth model not found at " << depthSettings.modelPath
                       << "\nOcclusion falls back to the edge heuristic (see README, 'Occlusion').\n";
             depthSettings.method = DepthEstimator::Method::EdgeBased;
@@ -165,14 +163,11 @@ int main(int argc, char* argv[]) {
 
         // ---------------- Rendering ----------------
         const fs::path shaderDir = exeDir / "shaders";
-        Shader bgShader((shaderDir / "background.vert").string(),
-                        (shaderDir / "background.frag").string());
+        Shader bgShader((shaderDir / "background.vert").string(), (shaderDir / "background.frag").string());
         Shader modelShader((shaderDir / "model_occlusion.vert").string(),
                            (shaderDir / "model_occlusion.frag").string());
 
-        if (debugMode) {
-            checkShaderUniform(modelShader);
-        }
+        if (debugMode) { checkShaderUniform(modelShader); }
 
         Renderer renderer;
         Texture2D cameraTex(camera.width(), camera.height());
@@ -195,7 +190,6 @@ int main(int argc, char* argv[]) {
         int fbWidth = 0, fbHeight = 0;
 
         while (!glfwWindowShouldClose(window)) {
-
             if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
@@ -207,9 +201,7 @@ int main(int argc, char* argv[]) {
             }
             const cv::Mat& frame = camera.frame();
 
-            if (config.occlusionEnabled) {
-                depthEstimator.estimateDepth(frame, camera);
-            }
+            if (config.occlusionEnabled) { depthEstimator.estimateDepth(frame, camera); }
             const auto lighting = lightingEstimator.estimateLighting(frame);
 
             // The estimators ran on the clean frame; marker outlines go on a copy only
@@ -225,17 +217,14 @@ int main(int argc, char* argv[]) {
             const bool markerDetected = camera.hasPose();
             const glm::mat4 view = camera.getViewMatrix();
             // Same intrinsics as the pose solver, so the overlay registers with the marker
-            const glm::mat4 projection = camera.calibration().projection(
-                camera.width(), camera.height(), config.zNear, config.zFar);
+            const glm::mat4 projection =
+                camera.calibration().projection(camera.width(), camera.height(), config.zNear, config.zFar);
 
-            cube->setRotation(glm::vec3(
-                0.0f, config.spinSpeed * static_cast<float>(glfwGetTime()), 0.0f));
+            cube->setRotation(glm::vec3(0.0f, config.spinSpeed * static_cast<float>(glfwGetTime()), 0.0f));
 
             if (debugMode) {
-                checkDepthComparison(
-                    camera, scene, depthEstimator, view, projection,
-                    frameCount, markerDetected, markerDetectedBefore,
-                    config.occlusionThreshold);
+                checkDepthComparison(camera, scene, depthEstimator, view, projection, frameCount,
+                                     markerDetected, markerDetectedBefore, config.occlusionThreshold);
             }
 
             // ---------------- Render ----------------
@@ -275,22 +264,19 @@ int main(int argc, char* argv[]) {
 
                 const glm::vec3 cubePosition = cube->getWorldPosition();
 
-                OcclusionDebugger::visualizeDepthWithObject(
-                    depthEstimator.getDepthMap(), cubePosition, view, projection,
-                    camera.width(), camera.height(), false);
+                OcclusionDebugger::visualizeDepthWithObject(depthEstimator.getDepthMap(), cubePosition, view,
+                                                            projection, camera.width(), camera.height(),
+                                                            false);
 
                 const std::vector<glm::vec3> objectPositions = {cubePosition};
-                OcclusionDebugger::visualizeSideBySide(
-                    frame, depthEstimator.getDepthMap(), objectPositions,
-                    view, projection, false);
+                OcclusionDebugger::visualizeSideBySide(frame, depthEstimator.getDepthMap(), objectPositions,
+                                                       view, projection, false);
 
-                checkOcclusionStatus(
-                    frameCount, modelShader, camera, scene, depthEstimator, view,
-                    config.occlusionEnabled, config.occlusionThreshold);
+                checkOcclusionStatus(frameCount, modelShader, camera, scene, depthEstimator, view,
+                                     config.occlusionEnabled, config.occlusionThreshold);
 
-                cv::imshow("Occlusion Regions",
-                           OcclusionDebugger::highlightOcclusionRegions(
-                               frame, depthEstimator.getDepthMap(), false));
+                cv::imshow("Occlusion Regions", OcclusionDebugger::highlightOcclusionRegions(
+                                                    frame, depthEstimator.getDepthMap(), false));
                 cv::waitKey(1);
             }
 
@@ -302,8 +288,7 @@ int main(int argc, char* argv[]) {
             glfwPollEvents();
             ++frameCount;
         }
-    } 
-    catch (const std::exception& e) {
+    } catch (const std::exception& e) {
         std::cerr << "Fatal error: " << e.what() << std::endl;
         exitCode = 1;
     }

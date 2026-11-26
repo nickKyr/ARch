@@ -8,10 +8,9 @@ Debug AR correctness
 
 class CubeMesh : public Mesh {
 public:
-
     CubeMesh();
 
     ~CubeMesh() override = default;
 
-    void draw() const override; // the cube test object
+    void draw() const override;   // the cube test object
 };

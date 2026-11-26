@@ -11,7 +11,6 @@ class Shader;
 // (origin at the marker centre, +Y along the marker normal).
 class VirtualObject {
 public:
-
     explicit VirtualObject(std::shared_ptr<Mesh> mesh);
 
     // Placement and size relative to the marker
@@ -30,7 +29,6 @@ public:
     void draw(const Shader& shader) const;
 
 private:
-
     std::shared_ptr<Mesh> mesh_;
 
     glm::mat4 local_{1.0f};
