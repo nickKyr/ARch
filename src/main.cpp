@@ -45,10 +45,11 @@ struct AppConfig {
     float cubeSize = 0.05f;              // metres
     float spinSpeed = 1.0f;              // radians per second
 
-    DepthEstimator::Method depthMethod = DepthEstimator::Method::EdgeBased;
-    float markerDepth = 0.5f;            // normalised depth given to the marker (MarkerBased only)
+    DepthEstimator::Method depthMethod = DepthEstimator::Method::Learned;
+    std::string depthModel = "models/midas_v21_small_256.onnx";  // relative to the executable
+    bool depthModelExpectsBGR = true;    // flip if the depth map looks wrong
     bool occlusionEnabled = true;
-    float occlusionThreshold = 0.02f;
+    float occlusionThreshold = 0.03f;    // metres
 
     float zNear = 0.01f;
     float zFar = 100.0f;
@@ -56,6 +57,11 @@ struct AppConfig {
     glm::vec3 objectColor{1.0f, 0.5f, 0.3f};
     Material material = kMetal;
 };
+
+fs::path resolveNextTo(const fs::path& exeDir, const std::string& p) {
+    const fs::path path(p);
+    return path.is_absolute() ? path : exeDir / path;
+}
 
 // Directory of the running executable. Shaders are deployed next to it
 // (build/shaders during development, <bundle>/shaders in a release).
@@ -79,15 +85,30 @@ fs::path executableDir(const char* argv0) {
 
 int main(int argc, char* argv[]) {
 
-    const AppConfig config;
+    AppConfig config;
+    const fs::path exeDir = executableDir(argv[0]);
 
     bool debugMode = false;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
+        const bool hasValue = i + 1 < argc && argv[i + 1][0] != '-';
         if (arg == "--debug" || arg == "-d") {
             debugMode = true;
+        } else if (arg == "--depth" && hasValue) {
+            const std::string m = argv[++i];
+            using M = DepthEstimator::Method;
+            config.depthMethod = m == "edges" ? M::EdgeBased : m == "gradient" ? M::VerticalGradient
+                               : m == "marker" ? M::MarkerBased : M::Learned;
+        } else if (arg == "--no-occlusion") {
+            config.occlusionEnabled = false;
+        } else {
+            std::cerr << "Unknown argument " << arg << "\n"
+                         "Usage: ARch [--debug] [--depth learned|edges|gradient|marker] "
+                         "[--no-occlusion]\n";
+            return 2;
         }
     }
+
     if (debugMode) {
         std::cout << "[debug] Debug mode enabled\n";
     }
@@ -127,11 +148,23 @@ int main(int argc, char* argv[]) {
         Camera camera(config.cameraIndex, config.markerLength);
         std::cout << "Camera: " << camera.width() << "x" << camera.height() << std::endl;
 
-        DepthEstimator depthEstimator(camera.width(), camera.height(), config.depthMethod);
+
+        DepthEstimator::Settings depthSettings;
+        depthSettings.method = config.depthMethod;
+        depthSettings.modelPath = resolveNextTo(exeDir, config.depthModel).string();
+        depthSettings.modelExpectsBGR = config.depthModelExpectsBGR;
+        if (depthSettings.method == DepthEstimator::Method::Learned &&
+            !fs::exists(depthSettings.modelPath)) {
+            std::cerr << "Depth model not found at " << depthSettings.modelPath
+                      << "\nOcclusion falls back to the edge heuristic (see README, 'Occlusion').\n";
+            depthSettings.method = DepthEstimator::Method::EdgeBased;
+        }
+        DepthEstimator depthEstimator(camera.width(), camera.height(), depthSettings);
+
         LightingEstimator lightingEstimator;
 
         // ---------------- Rendering ----------------
-        const fs::path shaderDir = executableDir(argv[0]) / "shaders";
+        const fs::path shaderDir = exeDir / "shaders";
         Shader bgShader((shaderDir / "background.vert").string(),
                         (shaderDir / "background.frag").string());
         Shader modelShader((shaderDir / "model_occlusion.vert").string(),
@@ -175,7 +208,7 @@ int main(int argc, char* argv[]) {
             const cv::Mat& frame = camera.frame();
 
             if (config.occlusionEnabled) {
-                depthEstimator.estimateDepth(frame, camera.markerCorners(), config.markerDepth);
+                depthEstimator.estimateDepth(frame, camera);
             }
             const auto lighting = lightingEstimator.estimateLighting(frame);
 

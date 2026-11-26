@@ -15,9 +15,9 @@ uniform float shininess;
 uniform vec3 ambientColor;
 
 // Occlusion
-uniform sampler2D depthTexture;     // estimated real-world depth, stored top-down
-uniform bool occlusionEnabled;     // 0 = off, 1 = on
-uniform float occlusionThreshold;
+uniform sampler2D depthTexture;     // real scene depth in METRES, stored top-down
+uniform bool occlusionEnabled;      // 0 = off, 1 = on
+uniform float occlusionThreshold;   // metres
 
 // Matrices
 uniform mat4 view;
@@ -31,21 +31,16 @@ void main() {
     vec3 dy = dFdy(FragPos);
     vec3 normal = normalize(cross(dx, dy));
 
-    // Occlusion test
+    // Occlusion test: both depths are metres along the camera axis
     if (occlusionEnabled) {
         vec2 screenUV = gl_FragCoord.xy / resolution; // 0..1, origin bottom-left
         screenUV.y = 1.0 - screenUV.y;                // depth map is stored top-down
 
-        float realWorldDepth = texture(depthTexture, screenUV).r;
+        float realDepth = texture(depthTexture, screenUV).r;
+        float virtualDepth = -(view * vec4(FragPos, 1.0)).z;   // camera looks down -Z
 
-        vec4 viewSpace = view * vec4(FragPos, 1.0);
-        float virtualDepth = -viewSpace.z;            // camera looks down -Z
-
-        // Normalize to [0, 1] (assumes objects 0.1–1.6 m from the camera; keep in sync with mainDebugger.h)
-        float normalizedVirtualDepth = clamp((virtualDepth - 0.1) / 1.5, 0.0, 1.0);
-
-        // Real surface is closer than the virtual fragment: hide it
-        if (realWorldDepth < normalizedVirtualDepth - occlusionThreshold) {
+        // Real surface is clearly in front of the virtual fragment: hide it
+        if (realDepth < virtualDepth - occlusionThreshold) {
             discard;
         }
     }

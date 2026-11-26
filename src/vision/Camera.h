@@ -1,4 +1,6 @@
 #pragma once
+
+#include <optional>
 #include <opencv2/opencv.hpp>
 
 #include <glm/glm.hpp>
@@ -9,6 +11,13 @@
 
 class Camera {
 public:
+    
+    // Pose of the anchor marker for the current frame (OpenCV camera frame)
+    struct AnchorPose {
+        cv::Matx33d R;     // marker -> camera
+        cv::Vec3d t;       // metres
+        bool fresh;        // detected in this frame
+    };
 
     // markerLength: side of the printed marker's black square, in metres
     explicit Camera(int index = 0, float markerLength = 0.053f);
@@ -32,6 +41,10 @@ public:
     }
 
     bool hasPose() const { return hasPose_; }
+
+    const std::optional<AnchorPose>& anchorPose() const { return anchorPose_; }
+
+    float markerLength() const { return markerLength_; }
 
     const std::vector<std::vector<cv::Point2f>>& markerCorners() const {
         return markerCorners_;
@@ -70,6 +83,8 @@ private:
     glm::mat4 viewMatrix_ = glm::mat4(1.0f);
 
     std::vector<MarkerPose> markerPoses_;
+
+    std::optional<AnchorPose> anchorPose_;
 
     // update viewMatrix_
     void computePoseFromMarkers();    

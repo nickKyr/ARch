@@ -84,6 +84,8 @@ DerivedData/
 *.png
 *.jpg
 *.bmp
+assets/models/*.onnx
+calibration.yaml
 
 # -----------------------------
 # Shader / asset cache

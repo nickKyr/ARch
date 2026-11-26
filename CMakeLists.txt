@@ -12,6 +12,7 @@ find_package(OpenGL REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 message(STATUS "OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
 
@@ -48,6 +49,7 @@ target_link_libraries(ARch PRIVATE
     glfw
     glm::glm
     glad::glad
+    Threads::Threads
 )
 
 # Shaders are loaded from <executable dir>/shaders.
@@ -58,8 +60,18 @@ add_custom_target(copy_shaders ALL
     COMMENT "Copying shaders next to the executable")
 add_dependencies(ARch copy_shaders)
 
+# Optional depth model for occlusion (not in git: ~60-80 MB). See README, "Occlusion".
+if(EXISTS ${CMAKE_SOURCE_DIR}/assets/models)
+    add_custom_target(copy_models ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                ${CMAKE_SOURCE_DIR}/assets/models ${CMAKE_BINARY_DIR}/models
+        COMMENT "Copying models next to the executable")
+    add_dependencies(ARch copy_models)
+endif()
+
 # Release bundle layout: <prefix>/ARch, <prefix>/shaders/, <prefix>/markers/
 install(TARGETS ARch RUNTIME DESTINATION .)
+install(DIRECTORY assets/models DESTINATION . OPTIONAL)
 install(DIRECTORY assets/shaders DESTINATION .)
 install(DIRECTORY assets/markers DESTINATION . OPTIONAL)
 

@@ -60,6 +60,7 @@ glm::mat4 Camera::getViewMatrix() const {
 void Camera::computePoseFromMarkers() {
     hasPose_ = false;
     markerPoses_.clear();
+    anchorPose_.reset();
 
     detector_.detectMarkers(frame_, markerCorners_, markerIds_);
     if (markerIds_.empty()) {
@@ -88,6 +89,11 @@ void Camera::computePoseFromMarkers() {
     }
 
     // The first marker anchors the world
-    viewMatrix_ = viewFromMarkerPose(markerPoses_.front().rvec, markerPoses_.front().tvec);
+    const MarkerPose& anchor = markerPoses_.front();
+    cv::Matx33d R;
+    cv::Rodrigues(anchor.rvec, R);
+    anchorPose_ = AnchorPose{R, anchor.tvec, true};
+
+    viewMatrix_ = viewFromMarkerPose(anchor.rvec, anchor.tvec);
     hasPose_ = true;
 }

@@ -117,9 +117,17 @@ The first configure takes a few minutes while vcpkg builds the dependencies.
 2. Start the app and point the camera at the marker:
 
 ```bash
-./build/ARch            # normal mode
-./build/ARch --debug    # adds depth / occlusion windows and marker outlines
+./build/ARch                         # normal mode
+./build/ARch --debug                 # adds depth / occlusion windows and marker outlines
+./build/ARch --depth edges           # learned | edges | gradient | marker
+./build/ARch --no-occlusion
 ```
+
+### Occlusion (depth model)
+
+Real occlusion uses MiDaS v2.1 small (ONNX, run with OpenCV's `dnn` module on a worker thread). Download `midas_v21_small_256.onnx` (for example from the Hugging Face repo `Heliosoph/midas-small-onnx`) and put it in `assets/models/`; it is copied next to the executable on build. The network gives relative inverse depth; the marker, whose distance is known from its pose, sets the metric scale every frame.
+
+Without the model file the app falls back to the edge heuristic. If depth looks inverted or noisy, flip `depthModelExpectsBGR` in `AppConfig`.
 
 `Esc` quits. On first launch macOS asks for camera access.
 
@@ -140,7 +148,8 @@ ctest --test-dir build --output-on-failure
 
 ## Limitations
 
-- **Occlusion and lighting are heuristics.** Depth is guessed from image edges in a single RGB frame, not measured, so occlusion is approximate.
+- **Learned depth is an estimate.** Its scale comes from one small marker, so it is accurate near the marker and less so far from it. Depth lags the image by the inference time (one to a few frames).
+- **Lighting is a heuristic.** Brightness, colour and light direction come from simple image statistics.
 - **Approximate calibration.** The focal length is a fixed placeholder and lens distortion is ignored. Alignment with the marker is consistent, but metric distance is not exact.
 - **Single marker.** Only the first detected marker is used as the anchor.
 - **One test object.** The scene contains a cube; there is no model loading yet.
@@ -148,7 +157,6 @@ ctest --test-dir build --output-on-failure
 ## Roadmap
 
 - Load camera calibration from a file
-- Learned monocular depth (for example MiDaS) for real occlusion
 - Model loading (OBJ / glTF) for furniture placement
 - Plane detection for markerless anchoring
 
