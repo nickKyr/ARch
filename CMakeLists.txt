@@ -5,9 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# OpenCV 4.7+ (ArUco detection is part of the main objdetect module).
-# For a non-default install, configure with -DOpenCV_DIR=<prefix>/lib/cmake/opencv4.
-find_package(OpenCV REQUIRED)
+# OpenCV from vcpkg (vcpkg.json); ArUco is part of the main objdetect module.
+find_package(OpenCV CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)

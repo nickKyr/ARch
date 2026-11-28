@@ -99,3 +99,4 @@ calibration.yaml
 # -----------------------------
 *~
 *.bak
+.vcpkg-cache/

@@ -66,15 +66,8 @@ repos:
                 [ -n "$VCPKG_ROOT" ] || { echo "pre-push: VCPKG_ROOT is not set (see README, Build)"; exit 1; }
                 export VCPKG_ROOT
 
-                # Homebrew OpenCV, if CMake would not find it on its own
-                OPENCV_ARG=""
-                if command -v brew >/dev/null 2>&1; then
-                    OCV="$(brew --prefix opencv 2>/dev/null)/lib/cmake/opencv4"
-                    [ -d "$OCV" ] && OPENCV_ARG="-DOpenCV_DIR=$OCV"
-                fi
-
                 echo "pre-push: configuring $BUILD_DIR (first run takes a few minutes: vcpkg) ..."
-                cmake --preset vcpkg $OPENCV_ARG || { echo "pre-push: cmake configure FAILED"; exit 1; }
+                cmake --preset vcpkg || { echo "pre-push: cmake configure FAILED"; exit 1; }
             fi
 
             echo "pre-push: building ..."

@@ -16,7 +16,7 @@ A real-time augmented reality application in C++. It tracks a printed ArUco mark
 | Area | Technology |
 |---|---|
 | Language | C++20 |
-| Computer vision | OpenCV 4.7+ (ArUco detection, solvePnP) |
+| Computer vision | OpenCV 4 via vcpkg (ArUco, solvePnP, calibration, dnn) |
 | Rendering | OpenGL 4.1 core profile, GLFW, GLAD |
 | Math | GLM |
 | Build and tests | CMake 3.21+, Ninja, vcpkg, Catch2 |
@@ -43,18 +43,20 @@ ARch/
 ├── CMakeLists.txt
 ├── CMakePresets.json
 ├── vcpkg.json              dependency manifest
+├── .vcpkg-cache/           compiled vcpkg packages (not in git)
 ├── assets/
 │   ├── shaders/            GLSL: background.*, model_occlusion.*
-│   └── markers/            printable ArUco marker
+│   ├── markers/            printable ArUco marker
+│   └── models/             MiDaS depth model (.onnx, not in git)
 ├── debug/                  debug visualisations used by --debug
 ├── tests/                  unit tests (Catch2)
 └── src/
     ├── main.cpp            settings (AppConfig) and the frame loop
     ├── vision/
+    │   ├── CalibrationTool     --calibrate window, printable board and marker
     │   ├── Camera              capture, marker detection, pose, view matrix
-    │   ├── CameraCalibration   intrinsics and the matching OpenGL projection
-    │   ├── DepthEstimator      heuristic depth map (CPU + R32F texture)
-    │   ├── LightingEstimator   smoothed lighting estimate
+    │   ├── CameraCalibration   intrinsics, distortion, YAML load/save, OpenGL projection
+    │   ├── DepthEstimator      metric depth map: MiDaS (learned) or edge heuristics
     │   └── Pose                marker pose and the OpenCV-to-OpenGL view matrix
     ├── scene/
     │   └── Scene               list of virtual objects
@@ -90,26 +92,21 @@ Tell the build where vcpkg is (add this to `~/.zshrc`):
 export VCPKG_ROOT=/path/to/vcpkg
 ```
 
-The libraries listed in `vcpkg.json` (GLFW, GLM, GLAD, Catch2) are downloaded and built automatically the first time you configure.
+The libraries listed in `vcpkg.json` (GLFW, GLM, GLAD, Catch2, OpenCV) are downloaded and built automatically the first time you configure. Nothing is installed system-wide: the libraries go to `build/vcpkg_installed/` and the compiled-package cache to `.vcpkg-cache/`, both inside the repo.
 
-### 3. OpenCV
 
-Any OpenCV 4.7 or newer works; no contrib modules are needed.
-
-```bash
-brew install opencv
-```
-
-If CMake does not find it, add `-DOpenCV_DIR=$(brew --prefix opencv)/lib/cmake/opencv4` to the configure command below.
-
-### 4. ARch
+### 3. ARch
 
 ```bash
+mkdir -p .vcpkg-cache      # once per clone: vcpkg's package cache
 cmake --preset vcpkg
 cmake --build build
 ```
 
-The first configure takes a few minutes while vcpkg builds the dependencies.
+The first configure takes 20–40 minutes, mostly OpenCV. Later configures, including after `rm -rf build`, restore the packages from `.vcpkg-cache/` in a minute or two.
+
+To remove everything vcpkg built for this repo: `rm -rf build .vcpkg-cache`.
+
 
 ## Run
 
@@ -121,6 +118,11 @@ The first configure takes a few minutes while vcpkg builds the dependencies.
 ./build/ARch --debug                 # adds depth / occlusion windows and marker outlines
 ./build/ARch --depth edges           # learned | edges | gradient | marker
 ./build/ARch --no-occlusion
+```
+
+To remove everything from the local repo:
+```bash
+rm -rf build .vcpkg-cache .vcpkg-downloads
 ```
 
 ### Occlusion (depth model)
