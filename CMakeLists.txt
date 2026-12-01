@@ -17,13 +17,17 @@ message(STATUS "OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
 
 
 # Pure math with no camera or GL dependency, shared by the app and the tests
-add_library(arch_math STATIC src/vision/Pose.cpp)
+add_library(arch_math STATIC
+    src/vision/Pose.cpp
+    src/vision/CameraCalibration.cpp
+)
 target_include_directories(arch_math PUBLIC src)
 target_link_libraries(arch_math PUBLIC ${OpenCV_LIBS} glm::glm)
 
 add_executable(ARch
     src/main.cpp
     src/vision/Camera.cpp
+    src/vision/CalibrationTool.cpp
     src/vision/DepthEstimator.cpp
     src/vision/LightingEstimator.cpp
     src/render/CubeMesh.cpp
@@ -80,6 +84,7 @@ if(BUILD_TESTING)
     add_executable(arch_tests
         tests/test_pose.cpp
         tests/test_projection.cpp
+        tests/test_calibration.cpp
     )
     target_link_libraries(arch_tests PRIVATE arch_math Catch2::Catch2WithMain)
     include(Catch)

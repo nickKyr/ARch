@@ -110,20 +110,34 @@ To remove everything vcpkg built for this repo: `rm -rf build .vcpkg-cache`.
 
 ## Run
 
-1. Print `assets/markers/aruco_6x6_250_id0.png` so that the black square measures **5.3 cm**. For another size, change `markerLength` in `AppConfig` (`src/main.cpp`).
-2. Start the app and point the camera at the marker:
+1. Print `assets/markers/aruco_6x6_250_id0.png` so that the black square measures **5.3 cm**. For another size, change `markerLength` in `AppConfig` (`src/main.cpp`). `./build/ARch --make-marker [ID]` writes a fresh copy.
+2. Calibrate the camera once (see below).
+3. Start the app and point the camera at the marker:
 
 ```bash
 ./build/ARch                         # normal mode
 ./build/ARch --debug                 # adds depth / occlusion windows and marker outlines
 ./build/ARch --depth edges           # learned | edges | gradient | marker
-./build/ARch --no-occlusion
+./build/ARch --camera 1 --calib my.yaml --no-occlusion
 ```
 
 To remove everything from the local repo:
 ```bash
 rm -rf build .vcpkg-cache .vcpkg-downloads
 ```
+
+### Camera calibration
+
+Without calibration the app uses a guessed focal length (1000 px) and no lens distortion: the cube still sits on the marker, but every distance is off by an unknown factor.
+
+```bash
+./build/ARch --make-board    # writes charuco_board_a4.png: print A4 landscape at 100 %, keep it flat
+./build/ARch --calibrate     # SPACE = add view (15+), C = calibrate and save, ESC = quit
+```
+
+Take views with the board tilted in different directions, near and far, and covering the corners of the image (the dots show where you already have data). An RMS below 0.5 px is good. The result is written to `build/calibration.yaml` (next to the executable) and loaded automatically. If the file was made at another resolution with the same aspect ratio, it is rescaled.
+
+With a calibration that includes distortion, poses are solved on the raw image with the full lens model, and the background is undistorted (`cv::remap`) so that the pinhole OpenGL projection matches it.
 
 ### Occlusion (depth model)
 
@@ -153,7 +167,7 @@ ctest --test-dir build --output-on-failure
 Commits and pushes are checked by [pre-commit](https://pre-commit.com) (`.pre-commit-config.yaml`):
 
 - **pre-commit:** clang-format on staged C++ files (style in `.clang-format`), trailing whitespace, final newline, YAML/JSON syntax, no files over 2 MB.
-- **pre-push:** configure (first time only), build, run all tests. The push is aborted if anything fails.
+- **pre-push:** configure (first time only), build, run all tests and a smoke test (`ARch --make-marker`, no camera needed). The push is aborted if anything fails.
 
 One-time setup per clone:
 
@@ -168,13 +182,11 @@ When a hook fixes a file (formatting, whitespace), the commit stops: review the 
 
 - **Learned depth is an estimate.** Its scale comes from one small marker, so it is accurate near the marker and less so far from it. Depth lags the image by the inference time (one to a few frames).
 - **Lighting is estimated.** The key light direction is found only when a light source is visible in the frame; otherwise the last known (initially overhead) direction is kept.
-- **Approximate calibration.** The focal length is a fixed placeholder and lens distortion is ignored. Alignment with the marker is consistent, but metric distance is not exact.
 - **Single marker.** Only the first detected marker is used as the anchor.
 - **One test object.** The scene contains a cube; there is no model loading yet.
 
 ## Roadmap
 
-- Load camera calibration from a file
 - Model loading (OBJ / glTF) for furniture placement
 - Plane detection for markerless anchoring
 

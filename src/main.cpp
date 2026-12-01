@@ -19,6 +19,7 @@
 #include "vision/Camera.h"
 #include "vision/LightingEstimator.h"
 #include "vision/DepthEstimator.h"
+#include "vision/CalibrationTool.h"
 #include "render/Texture2D.h"
 #include "render/Shader.h"
 #include "render/Renderer.h"
@@ -36,15 +37,16 @@ struct Material {
     float shininess;
 };
 
-constexpr Material kPlastic{0.5f, 32.0f};
+[[maybe_unused]] constexpr Material kPlastic{0.5f, 32.0f};
 constexpr Material kMetal{1.0f, 128.0f};
-constexpr Material kMatte{0.1f, 4.0f};
+[[maybe_unused]] constexpr Material kMatte{0.1f, 4.0f};
 
 struct AppConfig {
     int cameraIndex = 0;
-    float markerLength = 0.053f;   // side of the printed marker, metres
-    float cubeSize = 0.05f;        // metres
-    float spinSpeed = 1.0f;        // radians per second
+    float markerLength = 0.053f;                        // side of the printed marker, metres
+    std::string calibrationFile = "calibration.yaml";   // relative to the executable
+    float cubeSize = 0.05f;                             // metres
+    float spinSpeed = 1.0f;                             // radians per second
 
     DepthEstimator::Method depthMethod = DepthEstimator::Method::Learned;
     std::string depthModel = "models/midas_v21_small_256.onnx";   // relative to the executable
@@ -99,6 +101,10 @@ int main(int argc, char* argv[]) {
         const bool hasValue = i + 1 < argc && argv[i + 1][0] != '-';
         if (arg == "--debug" || arg == "-d") {
             debugMode = true;
+        } else if (arg == "--calib" && hasValue) {
+            config.calibrationFile = argv[++i];
+        } else if (arg == "--camera" && hasValue) {
+            config.cameraIndex = std::stoi(argv[++i]);
         } else if (arg == "--depth" && hasValue) {
             const std::string m = argv[++i];
             using M = DepthEstimator::Method;
@@ -108,11 +114,28 @@ int main(int argc, char* argv[]) {
                                                    : M::Learned;
         } else if (arg == "--no-occlusion") {
             config.occlusionEnabled = false;
+        } else if (arg == "--calibrate") {
+            const fs::path out = resolveNextTo(exeDir, config.calibrationFile);
+            return runCalibration(config.cameraIndex, out.string());
+        } else if (arg == "--make-marker") {
+            const int id = hasValue ? std::stoi(argv[++i]) : 0;
+            const std::string out = "aruco_6x6_250_id" + std::to_string(id) + ".png";
+            const bool ok = writeMarker(out, id);
+            std::cout << (ok ? "Wrote " : "Failed to write ") << out
+                      << "\nPrint it so the black square measures " << config.markerLength * 100.0f
+                      << " cm (or measure it and change markerLength).\n";
+            return ok ? 0 : 1;
+        } else if (arg == "--make-board") {
+            const bool ok = writeCalibrationBoard("charuco_board_a4.png");
+            std::cout << (ok ? "Wrote charuco_board_a4.png (print A4 landscape, 100%)\n"
+                             : "Failed to write charuco_board_a4.png\n");
+            return ok ? 0 : 1;
         } else {
             std::cerr << "Unknown argument " << arg
                       << "\n"
-                         "Usage: ARch [--debug] [--depth learned|edges|gradient|marker] "
-                         "[--no-occlusion]\n";
+                         "Usage: ARch [--debug] [--camera N] [--calib FILE] "
+                         "[--depth learned|edges|gradient|marker] [--no-occlusion]\n"
+                         "       ARch --calibrate | --make-marker [ID] | --make-board\n";
             return 2;
         }
     }
@@ -151,7 +174,11 @@ int main(int argc, char* argv[]) {
         // so it is destroyed before the context is.
 
         // ---------------- Vision ----------------
-        Camera camera(config.cameraIndex, config.markerLength);
+        Camera::Settings camSettings;
+        camSettings.index = config.cameraIndex;
+        camSettings.markerLength = config.markerLength;
+        camSettings.calibrationFile = resolveNextTo(exeDir, config.calibrationFile).string();
+        Camera camera(camSettings);
         std::cout << "Camera: " << camera.width() << "x" << camera.height() << std::endl;
 
         DepthEstimator::Settings depthSettings;
