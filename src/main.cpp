@@ -164,10 +164,18 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--depth" && hasValue) {
             const std::string m = argv[++i];
             using M = DepthEstimator::Method;
-            config.depthMethod = m == "edges"      ? M::EdgeBased
-                                 : m == "gradient" ? M::VerticalGradient
-                                 : m == "marker"   ? M::MarkerBased
-                                                   : M::Learned;
+            if (m == "learned") {
+                config.depthMethod = M::Learned;
+            } else if (m == "edges") {
+                config.depthMethod = M::EdgeBased;
+            } else if (m == "gradient") {
+                config.depthMethod = M::VerticalGradient;
+            } else if (m == "marker") {
+                config.depthMethod = M::MarkerBased;
+            } else {
+                std::cerr << "Unknown depth method '" << m << "' (learned, edges, gradient or marker)\n";
+                return 2;
+            }
         } else if (arg == "--no-occlusion") {
             config.occlusionEnabled = false;
         } else if (arg == "--calibrate") {
