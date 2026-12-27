@@ -7,7 +7,8 @@ A real-time augmented reality application in C++. It tracks a printed ArUco mark
 - **Marker tracking and 6-DoF pose**: ArUco detection (`DICT_6X6_250`) and pose estimation from camera intrinsics
 - **Registered rendering**: the OpenGL projection is built from the same intrinsics used to solve the pose, so virtual objects stay aligned with the marker
 - **OpenGL 4.1 core renderer**: camera image as background, lit 3D objects on top
-- **Occlusion (heuristic)**: a depth map estimated from the RGB image lets real objects hide virtual ones
+- **Camera calibration**: built-in ChArUco calibration (`--calibrate`); lens distortion is removed from the background
+- **Occlusion**: a metric depth map from a learned model (MiDaS, scaled with the marker) lets real objects hide virtual ones; an edge heuristic is the fallback
 - **Lighting estimation (heuristic)**: brightness, ambient colour and light direction are estimated from the frame and smoothed over time
 - **Debug mode**: depth, occlusion and marker overlays in separate windows
 
@@ -124,10 +125,9 @@ To remove everything vcpkg built for this repo: `rm -rf build .vcpkg-cache`.
 
 `--calib` paths are relative to the current directory.
 
-To remove everything from the local repo:
-```bash
-rm -rf build .vcpkg-cache .vcpkg-downloads
-```
+`Esc` quits. On first launch macOS asks for camera access.
+
+Shaders are copied from `assets/shaders/` to `build/shaders/` on every build and loaded from the folder next to the executable, so the app can be started from any directory.
 
 ### Camera calibration
 
@@ -151,18 +151,15 @@ Real occlusion uses MiDaS v2.1 small (ONNX, run with OpenCV's `dnn` module on a 
 Without the model file, or if the file cannot be loaded, the app falls back to the edge heuristic.
 If depth looks inverted or noisy, flip `depthModelExpectsBGR` in `AppConfig`.
 
-`Esc` quits. On first launch macOS asks for camera access.
-
-Shaders are copied from `assets/shaders/` to `build/shaders/` on every build and loaded from the folder next to the executable, so the app can be started from any directory.
-
 ### Settings
 
 Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera index, marker size, object size and material, depth method, occlusion threshold, and clip planes.
 
 ## Tests
 
-Unit tests cover the camera math: the OpenCV-to-OpenGL pose conversion and the
-projection built from the intrinsics. They need no camera or window.
+Unit tests cover the camera math: the OpenCV-to-OpenGL pose conversion, the
+projection built from the intrinsics, and the calibration file (YAML round trip,
+rescaling to another resolution). They need no camera or window.
 
 ```bash
 ctest --test-dir build --output-on-failure
