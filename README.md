@@ -122,6 +122,8 @@ To remove everything vcpkg built for this repo: `rm -rf build .vcpkg-cache`.
 ./build/ARch --camera 1 --calib my.yaml --no-occlusion
 ```
 
+`--calib` paths are relative to the current directory.
+
 To remove everything from the local repo:
 ```bash
 rm -rf build .vcpkg-cache .vcpkg-downloads

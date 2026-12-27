@@ -62,6 +62,7 @@ struct AppConfig {
     Material material = kMetal;
 };
 
+// Shipped assets (shaders, models) live next to the executable
 fs::path resolveNextTo(const fs::path& exeDir, const std::string& p) {
     const fs::path path(p);
     return path.is_absolute() ? path : exeDir / path;
@@ -77,9 +78,12 @@ fs::path defaultCalibrationPath() {
 #endif
 }
 
-fs::path calibrationPath(const AppConfig& config, const fs::path& exeDir) {
-    return config.calibrationFile.empty() ? defaultCalibrationPath()
-                                          : resolveNextTo(exeDir, config.calibrationFile);
+// A file named on the command line is relative to where the user is, not to the executable
+fs::path calibrationPath(const AppConfig& config) {
+    if (config.calibrationFile.empty()) return defaultCalibrationPath();
+    std::error_code ec;
+    const fs::path p = fs::absolute(config.calibrationFile, ec);
+    return ec ? fs::path(config.calibrationFile) : p;
 }
 
 glm::vec3 srgbToLinear(const glm::vec3& c) {
@@ -130,7 +134,7 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--no-occlusion") {
             config.occlusionEnabled = false;
         } else if (arg == "--calibrate") {
-            const fs::path out = calibrationPath(config, exeDir);
+            const fs::path out = calibrationPath(config);
             std::error_code ec;
             if (out.has_parent_path()) fs::create_directories(out.parent_path(), ec);
             return runCalibration(config.cameraIndex, out.string());
@@ -194,7 +198,7 @@ int main(int argc, char* argv[]) {
         Camera::Settings camSettings;
         camSettings.index = config.cameraIndex;
         camSettings.markerLength = config.markerLength;
-        camSettings.calibrationFile = calibrationPath(config, exeDir).string();
+        camSettings.calibrationFile = calibrationPath(config).string();
         Camera camera(camSettings);
         std::cout << "Camera: " << camera.width() << "x" << camera.height() << std::endl;
 
