@@ -4,13 +4,16 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
@@ -61,6 +64,15 @@ struct AppConfig {
     glm::vec3 objectColor{1.0f, 0.5f, 0.3f};   // sRGB, as picked in a colour picker
     Material material = kMetal;
 };
+
+// Whole string must be a base-10 int: "abc", "1x" and "" are rejected (std::stoi would throw or accept "1x")
+std::optional<int> parseInt(std::string_view s) {
+    int value = 0;
+    const char* end = s.data() + s.size();
+    const auto [ptr, ec] = std::from_chars(s.data(), end, value);
+    if (ec != std::errc() || ptr != end) return std::nullopt;
+    return value;
+}
 
 // Shipped assets (shaders, models) live next to the executable
 fs::path resolveNextTo(const fs::path& exeDir, const std::string& p) {
@@ -123,7 +135,12 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--calib" && hasValue) {
             config.calibrationFile = argv[++i];
         } else if (arg == "--camera" && hasValue) {
-            config.cameraIndex = std::stoi(argv[++i]);
+            const auto index = parseInt(argv[++i]);
+            if (!index || *index < 0) {
+                std::cerr << "--camera needs a camera index (0, 1, ...), got '" << argv[i] << "'\n";
+                return 2;
+            }
+            config.cameraIndex = *index;
         } else if (arg == "--depth" && hasValue) {
             const std::string m = argv[++i];
             using M = DepthEstimator::Method;
@@ -139,9 +156,13 @@ int main(int argc, char* argv[]) {
             if (out.has_parent_path()) fs::create_directories(out.parent_path(), ec);
             return runCalibration(config.cameraIndex, out.string());
         } else if (arg == "--make-marker") {
-            const int id = hasValue ? std::stoi(argv[++i]) : 0;
-            const std::string out = "aruco_6x6_250_id" + std::to_string(id) + ".png";
-            const bool ok = writeMarker(out, id);
+            const auto id = hasValue ? parseInt(argv[++i]) : std::optional<int>(0);
+            if (!id || *id < 0 || *id >= 250) {   // DICT_6X6_250
+                std::cerr << "--make-marker needs a marker ID from 0 to 249, got '" << argv[i] << "'\n";
+                return 2;
+            }
+            const std::string out = "aruco_6x6_250_id" + std::to_string(*id) + ".png";
+            const bool ok = writeMarker(out, *id);
             std::cout << (ok ? "Wrote " : "Failed to write ") << out
                       << "\nPrint it so the black square measures " << config.markerLength * 100.0f
                       << " cm (or measure it and change markerLength).\n";
