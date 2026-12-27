@@ -98,6 +98,26 @@ fs::path calibrationPath(const AppConfig& config) {
     return ec ? fs::path(config.calibrationFile) : p;
 }
 
+// The learned method needs the model file, and the file must load. Anything else falls back
+// to the edge heuristic rather than stopping the app.
+std::unique_ptr<DepthEstimator> makeDepthEstimator(int width, int height, DepthEstimator::Settings settings) {
+    using M = DepthEstimator::Method;
+    if (settings.method == M::Learned) {
+        if (!fs::exists(settings.modelPath)) {
+            std::cerr << "Depth model not found at " << settings.modelPath << "\n";
+        } else {
+            try {
+                return std::make_unique<DepthEstimator>(width, height, settings);
+            } catch (const std::exception& e) {
+                std::cerr << "Cannot use depth model " << settings.modelPath << ": " << e.what() << "\n";
+            }
+        }
+        std::cerr << "Occlusion falls back to the edge heuristic (see README, 'Occlusion').\n";
+        settings.method = M::EdgeBased;
+    }
+    return std::make_unique<DepthEstimator>(width, height, settings);
+}
+
 glm::vec3 srgbToLinear(const glm::vec3& c) {
     return glm::vec3(std::pow(c.r, 2.2f), std::pow(c.g, 2.2f), std::pow(c.b, 2.2f));
 }
@@ -227,12 +247,10 @@ int main(int argc, char* argv[]) {
         depthSettings.method = config.depthMethod;
         depthSettings.modelPath = resolveNextTo(exeDir, config.depthModel).string();
         depthSettings.modelExpectsBGR = config.depthModelExpectsBGR;
-        if (depthSettings.method == DepthEstimator::Method::Learned && !fs::exists(depthSettings.modelPath)) {
-            std::cerr << "Depth model not found at " << depthSettings.modelPath
-                      << "\nOcclusion falls back to the edge heuristic (see README, 'Occlusion').\n";
-            depthSettings.method = DepthEstimator::Method::EdgeBased;
-        }
-        DepthEstimator depthEstimator(camera.width(), camera.height(), depthSettings);
+        // Without occlusion no depth is estimated: don't load the network or start its thread
+        if (!config.occlusionEnabled) depthSettings.method = DepthEstimator::Method::EdgeBased;
+        const auto depthEstimatorPtr = makeDepthEstimator(camera.width(), camera.height(), depthSettings);
+        DepthEstimator& depthEstimator = *depthEstimatorPtr;
 
         LightingEstimator lightingEstimator;
 

@@ -73,6 +73,9 @@ struct DepthEstimator::LearnedWorker {
         if (net.empty()) throw std::runtime_error("Cannot load depth model " + s.modelPath);
         outW = s.outputWidth;
         outH = std::max(1, static_cast<int>(std::lround(double(outW) * frameH / frameW)));
+        // One inference on a blank image: a model that loads but has the wrong input or output
+        // shape fails here, where the caller can fall back, instead of on every frame
+        infer(cv::Mat::zeros(s.inputSize, s.inputSize, CV_8UC3));
         thread = std::thread([this] { run(); });
     }
 
@@ -116,7 +119,7 @@ struct DepthEstimator::LearnedWorker {
             cv::Mat metric;
             try {
                 metric = process(job);
-            } catch (const cv::Exception& e) {
+            } catch (const std::exception& e) {   // an exception escaping a thread would terminate
                 std::cerr << "[depth] inference failed: " << e.what() << "\n";
                 continue;
             }

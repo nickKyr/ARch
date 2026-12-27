@@ -148,7 +148,8 @@ With a calibration that includes distortion, poses are solved on the raw image w
 
 Real occlusion uses MiDaS v2.1 small (ONNX, run with OpenCV's `dnn` module on a worker thread). Download `midas_v21_small_256.onnx` (for example from the Hugging Face repo `Heliosoph/midas-small-onnx`) and put it in `assets/models/`; it is copied next to the executable on build. The network gives relative inverse depth; the marker, whose distance is known from its pose, sets the metric scale every frame.
 
-Without the model file the app falls back to the edge heuristic. If depth looks inverted or noisy, flip `depthModelExpectsBGR` in `AppConfig`.
+Without the model file, or if the file cannot be loaded, the app falls back to the edge heuristic.
+If depth looks inverted or noisy, flip `depthModelExpectsBGR` in `AppConfig`.
 
 `Esc` quits. On first launch macOS asks for camera access.
 
