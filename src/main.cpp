@@ -43,10 +43,10 @@ constexpr Material kMetal{1.0f, 128.0f};
 
 struct AppConfig {
     int cameraIndex = 0;
-    float markerLength = 0.053f;                        // side of the printed marker, metres
-    std::string calibrationFile = "calibration.yaml";   // relative to the executable
-    float cubeSize = 0.05f;                             // metres
-    float spinSpeed = 1.0f;                             // radians per second
+    float markerLength = 0.053f;   // side of the printed marker, metres
+    std::string calibrationFile;   // --calib FILE; empty = defaultCalibrationPath()
+    float cubeSize = 0.05f;        // metres
+    float spinSpeed = 1.0f;        // radians per second
 
     DepthEstimator::Method depthMethod = DepthEstimator::Method::Learned;
     std::string depthModel = "models/midas_v21_small_256.onnx";   // relative to the executable
@@ -65,6 +65,21 @@ struct AppConfig {
 fs::path resolveNextTo(const fs::path& exeDir, const std::string& p) {
     const fs::path path(p);
     return path.is_absolute() ? path : exeDir / path;
+}
+
+// The calibration belongs to the camera, not to a build: keep it out of build/ so that
+// `rm -rf build` does not delete it. CMake points this at <repo>/calibration/.
+fs::path defaultCalibrationPath() {
+#ifdef ARCH_CALIBRATION_DIR
+    return fs::path(ARCH_CALIBRATION_DIR) / "calibration.yaml";
+#else
+    return "calibration.yaml";   // built without CMake: current directory
+#endif
+}
+
+fs::path calibrationPath(const AppConfig& config, const fs::path& exeDir) {
+    return config.calibrationFile.empty() ? defaultCalibrationPath()
+                                          : resolveNextTo(exeDir, config.calibrationFile);
 }
 
 glm::vec3 srgbToLinear(const glm::vec3& c) {
@@ -115,7 +130,9 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--no-occlusion") {
             config.occlusionEnabled = false;
         } else if (arg == "--calibrate") {
-            const fs::path out = resolveNextTo(exeDir, config.calibrationFile);
+            const fs::path out = calibrationPath(config, exeDir);
+            std::error_code ec;
+            if (out.has_parent_path()) fs::create_directories(out.parent_path(), ec);
             return runCalibration(config.cameraIndex, out.string());
         } else if (arg == "--make-marker") {
             const int id = hasValue ? std::stoi(argv[++i]) : 0;
@@ -177,7 +194,7 @@ int main(int argc, char* argv[]) {
         Camera::Settings camSettings;
         camSettings.index = config.cameraIndex;
         camSettings.markerLength = config.markerLength;
-        camSettings.calibrationFile = resolveNextTo(exeDir, config.calibrationFile).string();
+        camSettings.calibrationFile = calibrationPath(config, exeDir).string();
         Camera camera(camSettings);
         std::cout << "Camera: " << camera.width() << "x" << camera.height() << std::endl;
 

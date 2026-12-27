@@ -44,6 +44,7 @@ ARch/
 ├── CMakePresets.json
 ├── vcpkg.json              dependency manifest
 ├── .vcpkg-cache/           compiled vcpkg packages (not in git)
+├── calibration/            your camera calibration, written by --calibrate (not in git)
 ├── assets/
 │   ├── shaders/            GLSL: background.*, model_occlusion.*
 │   ├── markers/            printable ArUco marker
@@ -135,7 +136,9 @@ Without calibration the app uses a guessed focal length (1000 px) and no lens di
 ./build/ARch --calibrate     # SPACE = add view (15+), C = calibrate and save, ESC = quit
 ```
 
-Take views with the board tilted in different directions, near and far, and covering the corners of the image (the dots show where you already have data). An RMS below 0.5 px is good. The result is written to `build/calibration.yaml` (next to the executable) and loaded automatically. If the file was made at another resolution with the same aspect ratio, it is rescaled.
+Take views with the board tilted in different directions, near and far, and covering the corners of the image (the dots show where you already have data). An RMS below 0.5 px is good.
+The result is written to `calibration/calibration.yaml` in the repo (not in git) and loaded automatically, so it survives `rm -rf build`. `--calib FILE` uses another file for both `--calibrate` and normal runs.
+If the file was made at another resolution with the same aspect ratio, it is rescaled.
 
 With a calibration that includes distortion, poses are solved on the raw image with the full lens model, and the background is undistorted (`cv::remap`) so that the pinhole OpenGL projection matches it.
 
