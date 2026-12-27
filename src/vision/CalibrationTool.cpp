@@ -23,6 +23,7 @@ cv::aruco::CharucoBoard makeBoard() {
 
 constexpr int kMinCornersPerView = 12;
 constexpr int kMinViews = 15;
+constexpr int kMaxFailedReads = 100;   // about 1 s of no frames: the camera is gone
 
 }   // namespace
 
@@ -75,16 +76,31 @@ int runCalibration(int cameraIndex, const std::string& outputPath) {
     cv::namedWindow(window);
 
     cv::Mat frame, gray, display;
+    int failedReads = 0;
+    bool windowShown = false;   // the window has reported itself visible at least once
     for (;;) {
-        if (!cap.read(frame) || frame.empty()) continue;
+        if (!cap.read(frame) || frame.empty()) {
+            if (++failedReads >= kMaxFailedReads) {
+                std::cerr << "Camera " << cameraIndex << " stopped delivering frames.\n";
+                cv::destroyWindow(window);
+                return 1;
+            }
+            cv::waitKey(10);   // keeps the window responsive while waiting
+            continue;
+        }
+        failedReads = 0;
         imageSize = frame.size();
         cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
 
         std::vector<cv::Point2f> charucoCorners;
         std::vector<int> charucoIds;
-        detector.detectBoard(gray, charucoCorners, charucoIds);
+        std::vector<std::vector<cv::Point2f>> markerCorners;
+        std::vector<int> markerIds;
+        detector.detectBoard(gray, charucoCorners, charucoIds, markerCorners, markerIds);
 
         frame.copyTo(display);
+        // Markers alone, so "markers found but no corners" (wrong board) is visible
+        if (!markerIds.empty()) cv::aruco::drawDetectedMarkers(display, markerCorners, markerIds);
         if (!charucoIds.empty()) {
             cv::aruco::drawDetectedCornersCharuco(display, charucoCorners, charucoIds, cv::Scalar(0, 255, 0));
         }
@@ -99,9 +115,17 @@ int runCalibration(int cameraIndex, const std::string& outputPath) {
                     cv::Scalar(0, 255, 255), 2);
         cv::imshow(window, display);
 
-        const int key = cv::waitKey(1);
-        if (key == 27) {
+        const int key = cv::waitKey(1) & 0xFF;   // some backends set modifier bits above the key code
+
+        // The close button: imshow would reopen the window, so treat it like ESC. Backends that
+        // cannot report visibility return -1 and never set windowShown; ESC still works there.
+        const double visible = cv::getWindowProperty(window, cv::WND_PROP_VISIBLE);
+        if (visible > 0) windowShown = true;
+        const bool closed = windowShown && visible < 1;
+
+        if (key == 27 || closed) {
             std::cout << "Calibration cancelled.\n";
+            if (!closed) cv::destroyWindow(window);
             return 1;
         }
         if (key == ' ') {
