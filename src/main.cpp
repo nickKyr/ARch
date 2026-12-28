@@ -45,6 +45,7 @@ constexpr Material kMetal{1.0f, 128.0f};
 [[maybe_unused]] constexpr Material kMatte{0.1f, 4.0f};
 
 struct AppConfig {
+    int anchorId = 0;   // ID of the marker that anchors the scene (--marker ID)
     int cameraIndex = 0;
     float markerLength = 0.053f;   // side of the printed marker, metres
     std::string calibrationFile;   // --calib FILE; empty = defaultCalibrationPath()
@@ -161,6 +162,13 @@ int main(int argc, char* argv[]) {
                 return 2;
             }
             config.cameraIndex = *index;
+        } else if (arg == "--marker" && hasValue) {
+            const auto id = parseInt(argv[++i]);
+            if (!id || *id < 0 || *id >= 250) {   // DICT_6X6_250
+                std::cerr << "--marker needs a marker ID from 0 to 249, got '" << argv[i] << "'\n";
+                return 2;
+            }
+            config.anchorId = *id;
         } else if (arg == "--depth" && hasValue) {
             const std::string m = argv[++i];
             using M = DepthEstimator::Method;
@@ -203,7 +211,7 @@ int main(int argc, char* argv[]) {
         } else {
             std::cerr << "Unknown argument " << arg
                       << "\n"
-                         "Usage: ARch [--debug] [--camera N] [--calib FILE] "
+                         "Usage: ARch [--debug] [--camera N] [--marker ID] [--calib FILE] "
                          "[--depth learned|edges|gradient|marker] [--no-occlusion]\n"
                          "       ARch --calibrate | --make-marker [ID] | --make-board\n";
             return 2;
@@ -247,6 +255,7 @@ int main(int argc, char* argv[]) {
         Camera::Settings camSettings;
         camSettings.index = config.cameraIndex;
         camSettings.markerLength = config.markerLength;
+        camSettings.anchorId = config.anchorId;
         camSettings.calibrationFile = calibrationPath(config).string();
         Camera camera(camSettings);
         std::cout << "Camera: " << camera.width() << "x" << camera.height() << std::endl;
@@ -284,7 +293,7 @@ int main(int argc, char* argv[]) {
         cube->setLocalTransform(local);
         scene.addObject(cube);
 
-        std::cout << "Waiting for marker...\n" << std::endl;
+        std::cout << "Waiting for marker " << config.anchorId << "...\n" << std::endl;
 
         int frameCount = 0;
         bool markerDetectedBefore = false;

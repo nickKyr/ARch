@@ -3,8 +3,28 @@
 #include <iostream>
 #include <stdexcept>
 
+namespace {
+
+// solvePnPGeneric returns 3x1 Mats; read them without relying on Mat -> Vec conversions
+cv::Vec3d toVec3d(const cv::Mat& m) {
+    cv::Mat d;
+    m.convertTo(d, CV_64F);
+    return {d.at<double>(0), d.at<double>(1), d.at<double>(2)};
+}
+
+cv::aruco::DetectorParameters detectorParameters() {
+    cv::aruco::DetectorParameters p;
+    // Corners to ~0.1 px instead of ~1 px: they are the only input to the pose
+    p.cornerRefinementMethod = cv::aruco::CORNER_REFINE_SUBPIX;
+    return p;
+}
+
+}   // namespace
+
 Camera::Camera(const Settings& settings)
-    : settings_(settings), detector_(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250)) {
+    : settings_(settings),
+      detector_(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250), detectorParameters()),
+      filter_(settings.filter) {
     if (!cap_.open(settings_.index)) { throw std::runtime_error("Failed to open camera"); }
 
     cap_.set(cv::CAP_PROP_FRAME_WIDTH, 1280);
@@ -88,10 +108,9 @@ int Camera::height() const { return height_; }
 glm::mat4 Camera::getViewMatrix() const { return hasPose_ ? viewMatrix_ : glm::mat4(1.0f); }
 
 void Camera::computePoseFromMarkers() {
-    hasPose_ = false;
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count();
     markerPoses_.clear();
     markerCorners_.clear();
-    anchorPose_.reset();
 
     detector_.detectMarkers(raw_, rawCorners_, markerIds_);
 
@@ -105,7 +124,6 @@ void Camera::computePoseFromMarkers() {
             markerCorners_[i] = rawCorners_[i];
         }
     }
-    if (markerIds_.empty()) { return; }
 
     // Marker corners in the marker's own frame, in the order the detector reports
     // them (top-left, top-right, bottom-right, bottom-left). SOLVEPNP_IPPE_SQUARE
@@ -118,20 +136,58 @@ void Camera::computePoseFromMarkers() {
     const cv::Mat K = rawCalib_.cameraMatrix();
     const cv::Mat D = rawCalib_.distCoeffs();
 
+    std::optional<RigidPose> measured;   // the anchor, if detected in this frame
     for (size_t i = 0; i < markerIds_.size(); ++i) {
-        cv::Vec3d rvec, tvec;
-        if (cv::solvePnP(objectPoints, rawCorners_[i], K, D, rvec, tvec, false, cv::SOLVEPNP_IPPE_SQUARE)) {
-            markerPoses_.push_back({markerIds_[i], rvec, tvec});
+        // Both IPPE solutions, best reprojection error first
+        std::vector<cv::Mat> rvecs, tvecs;
+        cv::Mat errors;
+        const int n = cv::solvePnPGeneric(objectPoints, rawCorners_[i], K, D, rvecs, tvecs, false,
+                                          cv::SOLVEPNP_IPPE_SQUARE, cv::noArray(), cv::noArray(), errors);
+        if (n <= 0) continue;
+        errors.convertTo(errors, CV_64F);
+
+        std::vector<RigidPose> solutions;
+        std::vector<double> reprojectionErrors;   // left empty if not reported: then the best one is used
+        for (int k = 0; k < n; ++k) {
+            solutions.push_back({toVec3d(rvecs[k]), toVec3d(tvecs[k])});
+            if (static_cast<int>(errors.total()) == n) reprojectionErrors.push_back(errors.at<double>(k));
         }
+
+        const bool isAnchor = markerIds_[i] == settings_.anchorId;
+        const int best = pickPoseSolution(solutions, reprojectionErrors,
+                                          isAnchor ? lastMeasured_ : std::optional<RigidPose>{});
+        markerPoses_.push_back({markerIds_[i], solutions[best].rvec, solutions[best].tvec});
+        if (isAnchor && !measured) measured = solutions[best];
     }
-    if (markerPoses_.empty()) { return; }
 
-    // The first marker anchors the world
-    const MarkerPose& anchor = markerPoses_.front();
-    cv::Matx33d R;
-    cv::Rodrigues(anchor.rvec, R);
-    anchorPose_ = AnchorPose{R, anchor.tvec, true};
+    if (measured) {
+        lastMeasured_ = measured;
+        lastSeen_ = now;
+        cv::Matx33d R;
+        cv::Rodrigues(measured->rvec, R);
+        anchorPose_ = AnchorPose{R, measured->tvec, true};
 
-    viewMatrix_ = viewFromMarkerPose(anchor.rvec, anchor.tvec);
-    hasPose_ = true;
+        const RigidPose shown = filter_.filter(*measured, now);
+        viewMatrix_ = viewFromMarkerPose(shown.rvec, shown.tvec);
+        hasPose_ = true;
+        return;
+    }
+
+    // Anchor not detected: a single missed frame (blur, a finger, a reflection) keeps the last pose
+    if (hasPose_ && now - lastSeen_ <= settings_.holdTime) {
+        anchorPose_->fresh = false;
+        return;
+    }
+
+    hasPose_ = false;
+    anchorPose_.reset();
+    lastMeasured_.reset();
+    filter_.reset();   // reacquire at the new pose instead of sliding in from the old one
+
+    if (!markerPoses_.empty() && !warnedWrongId_) {
+        std::cerr << "Marker " << markerPoses_.front().id << " detected, but the anchor is marker "
+                  << settings_.anchorId << ". Start with --marker " << markerPoses_.front().id
+                  << " to use it.\n";
+        warnedWrongId_ = true;
+    }
 }

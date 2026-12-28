@@ -4,7 +4,7 @@ A real-time augmented reality application in C++. It tracks a printed ArUco mark
 
 ## Features
 
-- **Marker tracking and 6-DoF pose**: ArUco detection (`DICT_6X6_250`) and pose estimation from camera intrinsics
+- **Marker tracking and 6-DoF pose**: ArUco detection (`DICT_6X6_250`) with subpixel corners and pose estimation from camera intrinsics, tracked over time: the planar pose ambiguity is resolved from the previous frame, the pose is smoothed (One-Euro filter) and held through short detection dropouts
 - **Registered rendering**: the OpenGL projection is built from the same intrinsics used to solve the pose, so virtual objects stay aligned with the marker
 - **OpenGL 4.1 core renderer**: camera image as background, lit 3D objects on top
 - **Camera calibration**: built-in ChArUco calibration (`--calibrate`); lens distortion is removed from the background
@@ -59,7 +59,8 @@ ARch/
     │   ├── Camera              capture, marker detection, pose, view matrix
     │   ├── CameraCalibration   intrinsics, distortion, YAML load/save, OpenGL projection
     │   ├── DepthEstimator      metric depth map: MiDaS (learned) or edge heuristics
-    │   └── Pose                marker pose and the OpenCV-to-OpenGL view matrix
+    │   ├── Pose                marker pose and the OpenCV-to-OpenGL view matrix
+    │   └── PoseFilter          pose smoothing (One-Euro) and the IPPE ambiguity choice
     ├── scene/
     │   └── Scene               list of virtual objects
     └── render/
@@ -121,6 +122,7 @@ To remove everything vcpkg built for this repo: `rm -rf build .vcpkg-cache`.
 ./build/ARch --debug                 # adds depth / occlusion windows and marker outlines
 ./build/ARch --depth edges           # learned | edges | gradient | marker
 ./build/ARch --camera 1 --calib my.yaml --no-occlusion
+./build/ARch --marker 3              # anchor on marker ID 3 instead of 0
 ```
 
 `--calib` paths are relative to the current directory.
@@ -185,7 +187,7 @@ When a hook fixes a file (formatting, whitespace), the commit stops: review the 
 
 - **Learned depth is an estimate.** Its scale comes from one small marker, so it is accurate near the marker and less so far from it. Depth lags the image by the inference time (one to a few frames).
 - **Lighting is estimated.** The key light direction is found only when a light source is visible in the frame; otherwise the last known (initially overhead) direction is kept.
-- **Single marker.** Only the first detected marker is used as the anchor.
+- **Single anchor marker.** Only the marker with the anchor ID (`--marker`, default 0) places the scene; other markers are ignored. If the anchor is out of view for more than 0.2 s, the objects disappear.
 - **One test object.** The scene contains a cube; there is no model loading yet.
 
 ## Roadmap

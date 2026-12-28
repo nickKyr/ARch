@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include <optional>
 #include <string>
 #include <vector>
@@ -9,6 +10,7 @@
 
 #include "CameraCalibration.h"
 #include "Pose.h"
+#include "PoseFilter.h"
 
 class Camera {
 public:
@@ -16,13 +18,16 @@ public:
         int index = 0;
         float markerLength = 0.053f;   // side of the printed marker's black square, metres
         std::string calibrationFile;   // empty or missing -> placeholder intrinsics
+        int anchorId = 0;              // the marker that defines the world; other IDs are ignored
+        double holdTime = 0.2;         // seconds the last pose is kept when the anchor is not detected
+        PoseFilter::Settings filter;   // smoothing of the displayed pose
     };
 
-    // Pose of the anchor marker for the current frame (OpenCV camera frame)
+    // Pose of the anchor marker (OpenCV camera frame), as measured: unfiltered, so it matches the image
     struct AnchorPose {
         cv::Matx33d R;   // marker -> camera
         cv::Vec3d t;     // metres
-        bool fresh;      // detected in this frame
+        bool fresh;      // detected in this frame; false while the last pose is held
     };
 
     explicit Camera(const Settings& settings);
@@ -43,8 +48,9 @@ public:
     // Intrinsics of the raw sensor image (with distortion), as loaded from file
     const CameraCalibration& rawCalibration() const { return rawCalib_; }
 
-    // World -> OpenGL camera. World is the marker frame with +Y as the marker normal.
-    // Identity until a marker has been seen in the current frame.
+    // World -> OpenGL camera. World is the anchor marker frame with +Y as the marker normal.
+    // Smoothed over time, and held for Settings::holdTime after the anchor is lost.
+    // Identity while there is no pose.
     glm::mat4 getViewMatrix() const;
 
     const std::vector<MarkerPose>& markerPoses() const { return markerPoses_; }
@@ -88,6 +94,13 @@ private:
 
     std::vector<MarkerPose> markerPoses_;
     std::optional<AnchorPose> anchorPose_;
+
+    // Tracking state of the anchor across frames
+    std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
+    PoseFilter filter_;
+    std::optional<RigidPose> lastMeasured_;   // last detected anchor pose, to resolve the IPPE ambiguity
+    double lastSeen_ = 0.0;                   // seconds since start_
+    bool warnedWrongId_ = false;
 
     bool hasPose_ = false;
     glm::mat4 viewMatrix_ = glm::mat4(1.0f);

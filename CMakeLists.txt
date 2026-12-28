@@ -20,6 +20,7 @@ message(STATUS "OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
 add_library(arch_math STATIC
     src/vision/Pose.cpp
     src/vision/CameraCalibration.cpp
+    src/vision/PoseFilter.cpp
 )
 target_include_directories(arch_math PUBLIC src)
 target_link_libraries(arch_math PUBLIC ${OpenCV_LIBS} glm::glm)
@@ -87,6 +88,7 @@ if(BUILD_TESTING)
         tests/test_pose.cpp
         tests/test_projection.cpp
         tests/test_calibration.cpp
+        tests/test_pose_filter.cpp
     )
     target_link_libraries(arch_tests PRIVATE arch_math Catch2::Catch2WithMain)
     include(Catch)
