@@ -25,8 +25,19 @@ add_library(arch_math STATIC
 target_include_directories(arch_math PUBLIC src)
 target_link_libraries(arch_math PUBLIC ${OpenCV_LIBS} glm::glm)
 
+# Command line and file locations: no camera or window either, so the tests use them too
+add_library(arch_app STATIC
+    src/app/CommandLine.cpp
+    src/app/Paths.cpp
+)
+# glad: AppConfig.h includes DepthEstimator.h, which includes the GL header
+target_link_libraries(arch_app PUBLIC arch_math glad::glad)
+# # Per-machine data (camera calibration) lives in the repo but outside build/, so `rm -rf build` keeps it
+# target_compile_definitions(arch_app PRIVATE ARCH_CALIBRATION_DIR="${CMAKE_SOURCE_DIR}/calibration")
+
 add_executable(ARch
     src/main.cpp
+    src/app/Application.cpp
     src/vision/Camera.cpp
     src/vision/CalibrationTool.cpp
     src/vision/DepthEstimator.cpp
@@ -38,6 +49,7 @@ add_executable(ARch
     src/render/Shader.cpp
     src/render/Texture2D.cpp
     src/render/VirtualObject.cpp
+    src/render/Window.cpp
     src/scene/Scene.cpp
 )
 
@@ -46,11 +58,11 @@ target_include_directories(ARch PRIVATE src)
 target_compile_options(ARch PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
 
-# Per-machine data (camera calibration) lives in the repo but outside build/, so `rm -rf build` keeps it
-target_compile_definitions(ARch PRIVATE ARCH_CALIBRATION_DIR="${CMAKE_SOURCE_DIR}/calibration")
+# # Per-machine data (camera calibration) lives in the repo but outside build/, so `rm -rf build` keeps it
+# target_compile_definitions(ARch PRIVATE ARCH_CALIBRATION_DIR="${CMAKE_SOURCE_DIR}/calibration")
 
 target_link_libraries(ARch PRIVATE
-    arch_math
+    arch_app
     OpenGL::GL
     glfw
     glm::glm
@@ -89,8 +101,9 @@ if(BUILD_TESTING)
         tests/test_projection.cpp
         tests/test_calibration.cpp
         tests/test_pose_filter.cpp
+        tests/test_command_line.cpp
     )
-    target_link_libraries(arch_tests PRIVATE arch_math Catch2::Catch2WithMain)
+    target_link_libraries(arch_tests PRIVATE arch_app Catch2::Catch2WithMain)
     include(Catch)
     catch_discover_tests(arch_tests)
 endif()

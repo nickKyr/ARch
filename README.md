@@ -53,7 +53,12 @@ ARch/
 ├── debug/                  debug visualisations used by --debug
 ├── tests/                  unit tests (Catch2)
 └── src/
-    ├── main.cpp            settings (AppConfig) and the frame loop
+    ├── main.cpp            reads the command line, runs the chosen action or the app
+    ├── app/
+    │   ├── AppConfig.h         all tunable settings
+    │   ├── CommandLine         argument parsing (no side effects, unit-tested)
+    │   ├── Paths               executable folder, asset and calibration locations
+    │   └── Application         window, vision and scene; the frame loop
     ├── vision/
     │   ├── CalibrationTool     --calibrate window, printable board and marker
     │   ├── Camera              capture, marker detection, pose, view matrix
@@ -68,6 +73,7 @@ ARch/
         ├── VirtualObject       mesh + transform relative to the marker
         ├── Shader              GLSL compile/link with error reporting, uniforms
         ├── Texture2D           camera frame texture
+        ├── Window              GLFW window and OpenGL context
         ├── FullscreenQuad      background geometry
         └── Mesh, CubeMesh      geometry
 ```
@@ -113,7 +119,7 @@ To remove everything vcpkg built for this repo: `rm -rf build .vcpkg-cache`.
 
 ## Run
 
-1. Print `assets/markers/aruco_6x6_250_id0.png` so that the black square measures **5.3 cm**. For another size, change `markerLength` in `AppConfig` (`src/main.cpp`). `./build/ARch --make-marker [ID]` writes a fresh copy.
+1. Print `assets/markers/aruco_6x6_250_id0.png` so that the black square measures **5.3 cm**. For another size, change `markerLength` in `AppConfig` (`src/app/AppConfig.h`). `./build/ARch --make-marker [ID]` writes a fresh copy.
 2. Calibrate the camera once (see below).
 3. Start the app and point the camera at the marker:
 
@@ -155,13 +161,14 @@ If depth looks inverted or noisy, flip `depthModelExpectsBGR` in `AppConfig`.
 
 ### Settings
 
-Tunable values are gathered in `AppConfig` at the top of `src/main.cpp`: camera index, marker size, object size and material, depth method, occlusion threshold, and clip planes.
+Tunable values are gathered in `AppConfig` at the top of `src/app/AppConfig.h`: camera index, marker size, object size and material, depth method, occlusion threshold, and clip planes.
 
 ## Tests
 
 Unit tests cover the camera math: the OpenCV-to-OpenGL pose conversion, the
-projection built from the intrinsics, and the calibration file (YAML round trip,
-rescaling to another resolution). They need no camera or window.
+projection built from the intrinsics, the calibration file (YAML round trip,
+rescaling to another resolution), pose tracking (filter, ambiguity choice) and the
+command line. They need no camera or window.
 
 ```bash
 ctest --test-dir build --output-on-failure
