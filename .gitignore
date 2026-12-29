@@ -24,6 +24,7 @@ ehthumbs.db
 # -----------------------------
 # Build directories
 build/
+/build-*/
 build-release/
 dist/
 /CMakeFiles/

@@ -1,0 +1,87 @@
+# CI for ARch, on every push and pull request. The same jobs run on GitLab: .gitlab-ci.yml
+#
+#   secrets      gitleaks over the whole git history (passwords, keys, tokens)
+#   vcpkg-deps   builds the vcpkg libraries once and caches them (the first run takes 30-60 min)
+#   asan-ubsan   AddressSanitizer + UndefinedBehaviorSanitizer (+ LeakSanitizer): build, tests, smoke test
+#   tsan         ThreadSanitizer: build, tests, smoke test
+#   clang-tidy   static analysis of the app's code (.clang-tidy); any finding fails the job
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:   # a newer push cancels the running workflow
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # whole history: a secret deleted in a later commit is still in git
+      - name: gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose .
+
+  vcpkg-deps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180   # first run only
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-linux
+        with:
+          save-cache: "true"
+      - run: cmake --preset asan   # configuring installs every vcpkg dependency into .vcpkg-cache
+
+  asan-ubsan:
+    needs: vcpkg-deps
+    runs-on: ubuntu-24.04
+    env:
+      ASAN_OPTIONS: detect_leaks=1:detect_stack_use_after_return=1:strict_string_checks=1
+      LSAN_OPTIONS: suppressions=${{ github.workspace }}/ci/lsan.supp:print_suppressions=0
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-linux
+      - run: cmake --preset asan
+      - run: cmake --build build-asan
+      - run: ctest --test-dir build-asan --output-on-failure
+      - run: ./build-asan/ARch --make-marker
+
+  tsan:
+    needs: vcpkg-deps
+    runs-on: ubuntu-24.04
+    env:
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1:suppressions=${{ github.workspace }}/ci/tsan.supp
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-linux
+      # ThreadSanitizer cannot map its shadow memory with the kernel's high-entropy ASLR
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - run: cmake --preset tsan
+      - run: cmake --build build-tsan
+      - run: ctest --test-dir build-tsan --output-on-failure
+      - run: ./build-tsan/ARch --make-marker
+
+  clang-tidy:
+    needs: vcpkg-deps
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-linux
+        with:
+          extra-packages: clang clang-tidy
+      - run: cmake --preset tidy
+      - run: cmake --build build-tidy   # clang-tidy runs on every file as it compiles

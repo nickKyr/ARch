@@ -15,6 +15,31 @@ find_package(Threads REQUIRED)
 
 message(STATUS "OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
 
+# ---------------- Analysis builds (presets asan, tsan, tidy) ----------------
+# Must come before the targets: add_compile_options and CMAKE_CXX_CLANG_TIDY apply to targets
+# created after them. They affect ARch's own code only, not the vcpkg libraries.
+
+# Sanitizers: "address;undefined" or "thread" (ThreadSanitizer cannot be combined with AddressSanitizer)
+set(ARCH_SANITIZERS "" CACHE STRING "Sanitizers to build with: address;undefined or thread")
+if(ARCH_SANITIZERS)
+    if("thread" IN_LIST ARCH_SANITIZERS AND "address" IN_LIST ARCH_SANITIZERS)
+        message(FATAL_ERROR "ARCH_SANITIZERS: thread and address cannot be used together")
+    endif()
+    list(JOIN ARCH_SANITIZERS "," ARCH_SANITIZER_LIST)
+    message(STATUS "Sanitizers: ${ARCH_SANITIZER_LIST}")
+    # -fno-sanitize-recover: the first finding stops the program, so tests and CI fail on it
+    add_compile_options(-fsanitize=${ARCH_SANITIZER_LIST} -fno-sanitize-recover=all -fno-omit-frame-pointer -g)
+    add_link_options(-fsanitize=${ARCH_SANITIZER_LIST})
+endif()
+
+# clang-tidy on every compiled file of the app (checks in .clang-tidy; any finding fails the build)
+option(ARCH_CLANG_TIDY "Run clang-tidy while compiling" OFF)
+if(ARCH_CLANG_TIDY)
+    find_program(ARCH_CLANG_TIDY_EXE NAMES clang-tidy clang-tidy-18
+                 HINTS /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin REQUIRED)
+    message(STATUS "clang-tidy: ${ARCH_CLANG_TIDY_EXE}")
+    set(CMAKE_CXX_CLANG_TIDY ${ARCH_CLANG_TIDY_EXE})
+endif()
 
 # Pure math with no camera or GL dependency, shared by the app and the tests
 add_library(arch_math STATIC
@@ -104,6 +129,8 @@ if(BUILD_TESTING)
         tests/test_command_line.cpp
     )
     target_link_libraries(arch_tests PRIVATE arch_app Catch2::Catch2WithMain)
+    # Catch2's assertion macros trip several clang-tidy checks; tidy checks the app, not the tests
+    set_target_properties(arch_tests PROPERTIES CXX_CLANG_TIDY "")
     include(Catch)
     catch_discover_tests(arch_tests)
 endif()

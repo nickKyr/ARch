@@ -1,0 +1,31 @@
+# clang-tidy for ARch's own code (src/). Run by CI (preset "tidy") and locally:
+#   cmake --preset tidy && cmake --build build-tidy
+# Checks are chosen to find bugs, not to restyle the code; formatting is clang-format's job.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  clang-analyzer-*,
+  performance-*,
+  -performance-enum-size,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-emplace,
+  modernize-make-unique,
+  modernize-make-shared,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  misc-redundant-expression,
+  misc-unused-using-decls,
+  readability-misleading-indentation,
+  readability-redundant-smartptr-get,
+  readability-container-size-empty,
+  cppcoreguidelines-virtual-class-destructor,
+  cppcoreguidelines-slicing
+# Any finding fails the build, so CI stays green only while the code is clean
+WarningsAsErrors: '*'
+# Our headers only: not OpenCV, GLM or the other vcpkg libraries, not debug/
+HeaderFilterRegex: '.*/src/(app|render|scene|vision)/.*'
+FormatStyle: file

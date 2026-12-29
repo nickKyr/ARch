@@ -1,0 +1,48 @@
+name: Set up the Linux build
+description: System packages, vcpkg at the manifest's baseline, and vcpkg's binary cache
+
+inputs:
+  save-cache:
+    description: Save the vcpkg binary cache at the end of the job (only the vcpkg-deps job does)
+    default: "false"
+  extra-packages:
+    description: More apt packages
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: System packages
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends \
+          ninja-build pkg-config libgl-dev xorg-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+          ${{ inputs.extra-packages }}
+
+    - name: vcpkg at the manifest's baseline
+      shell: bash
+      run: |
+        baseline=$(python3 -c "import json; print(json.load(open('vcpkg.json'))['builtin-baseline'])")
+        git clone --quiet https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+        git -C "$RUNNER_TEMP/vcpkg" checkout --quiet "$baseline"
+        "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+        echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+        mkdir -p .vcpkg-cache
+
+    # Saved only when the exact key is missing, i.e. after vcpkg.json changed
+    - name: vcpkg binary cache (restore and save)
+      if: inputs.save-cache == 'true'
+      uses: actions/cache@v5
+      with:
+        path: .vcpkg-cache
+        key: vcpkg-ubuntu24.04-gcc13-${{ hashFiles('vcpkg.json') }}
+        restore-keys: vcpkg-ubuntu24.04-gcc13-
+
+    - name: vcpkg binary cache (restore)
+      if: inputs.save-cache != 'true'
+      uses: actions/cache/restore@v5
+      with:
+        path: .vcpkg-cache
+        key: vcpkg-ubuntu24.04-gcc13-${{ hashFiles('vcpkg.json') }}
+        restore-keys: vcpkg-ubuntu24.04-gcc13-

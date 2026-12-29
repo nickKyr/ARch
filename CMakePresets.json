@@ -14,6 +14,36 @@
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "VCPKG_INSTALL_OPTIONS": "--clean-after-build"
       }
+    },
+    {
+      "name": "asan",
+      "inherits": "vcpkg",
+      "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer",
+      "binaryDir": "${sourceDir}/build-asan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ARCH_SANITIZERS": "address;undefined"
+      }
+    },
+    {
+      "name": "tsan",
+      "inherits": "vcpkg",
+      "displayName": "ThreadSanitizer",
+      "binaryDir": "${sourceDir}/build-tsan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ARCH_SANITIZERS": "thread"
+      }
+    },
+    {
+      "name": "tidy",
+      "inherits": "vcpkg",
+      "displayName": "clang-tidy (compiles with clang)",
+      "binaryDir": "${sourceDir}/build-tidy",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "ARCH_CLANG_TIDY": "ON"
+      }
     }
   ]
 }

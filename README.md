@@ -44,6 +44,9 @@ ARch/
 ├── CMakeLists.txt
 ├── CMakePresets.json
 ├── vcpkg.json              dependency manifest
+├── .clang-tidy             clang-tidy checks (preset tidy)
+├── .github/                GitHub Actions workflow (same jobs)
+├── ci/                     sanitizer suppressions for CI
 ├── .vcpkg-cache/           compiled vcpkg packages (not in git)
 ├── calibration/            your camera calibration, written by --calibrate (not in git)
 ├── assets/
@@ -174,11 +177,33 @@ command line. They need no camera or window.
 ctest --test-dir build --output-on-failure
 ```
 
+## Checks and CI
+
+Three extra build presets, each in its own build folder:
+
+| Preset | What it finds | Build folder |
+|---|---|---|
+| `asan` | AddressSanitizer + UndefinedBehaviorSanitizer: out-of-bounds access, use after free, leaks (Linux only), signed overflow, misaligned access | `build-asan/` |
+| `tsan` | ThreadSanitizer: data races and lock-order problems, e.g. between the app and the depth worker thread | `build-tsan/` |
+| `tidy` | clang-tidy static analysis with the checks in `.clang-tidy`; any finding fails the build | `build-tidy/` |
+
+```bash
+cmake --preset asan && cmake --build build-asan && ctest --test-dir build-asan --output-on-failure
+cmake --preset tsan && cmake --build build-tsan && ./build-tsan/ARch   # races show up in the running app
+brew install llvm gitleaks                                            # once, for clang-tidy and gitleaks
+cmake --preset tidy && cmake --build build-tidy
+gitleaks git --redact .                                               # secrets anywhere in the git history
+```
+
+The sanitizers stop at the first finding and print a stack trace. Suppressions for third-party libraries go in `ci/lsan.supp` and `ci/tsan.supp`.
+
+**CI** runs the same checks on every push, on GitHub (`.github/workflows/ci.yml`): a gitleaks scan of the whole history, the `asan` and `tsan` builds with all tests and a smoke test (`ARch --make-marker`), and the `tidy` build. The jobs run on Linux without a camera or display. The vcpkg libraries are built once and cached, so the first pipeline takes 30–60 minutes and later ones a few minutes.
+
 ## Git hooks
 
 Commits and pushes are checked by [pre-commit](https://pre-commit.com) (`.pre-commit-config.yaml`):
 
-- **pre-commit:** clang-format on staged C++ files (style in `.clang-format`), trailing whitespace, final newline, YAML/JSON syntax, no files over 2 MB.
+- **pre-commit:** clang-format on staged C++ files (style in `.clang-format`), trailing whitespace, final newline, YAML/JSON syntax, no files over 2 MB, no private keys, and a gitleaks scan for secrets in the staged changes.
 - **pre-push:** configure (first time only), build, run all tests and a smoke test (`ARch --make-marker`, no camera needed). The push is aborted if anything fails.
 
 One-time setup per clone:

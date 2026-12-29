@@ -1,0 +1,3 @@
+# LeakSanitizer suppressions (used by the asan presets in CI, see .gitlab-ci.yml and .github/workflows/ci.yml).
+# Add a line only for a leak inside a third-party library, never for ARch's own code, e.g.:
+#   leak:libprotobuf
