@@ -25,6 +25,8 @@ std::optional<DepthEstimator::Method> parseDepthMethod(const std::string& m) {
 std::optional<int> parseInt(std::string_view s) {
     int value = 0;
     const char* end = s.data() + s.size();
+    // from_chars gets the end pointer too, so data() need not be null-terminated
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
     const auto [ptr, ec] = std::from_chars(s.data(), end, value);
     if (ec != std::errc() || ptr != end) return std::nullopt;
     return value;

@@ -12,10 +12,13 @@ FullscreenQuad::FullscreenQuad() {
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
 
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+    // OpenGL takes the attribute's byte offset in the buffer as a pointer
+    const auto* texCoordOffset =
+        reinterpret_cast<const void*>(2 * sizeof(float));   // NOLINT(performance-no-int-to-ptr)
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), texCoordOffset);
 }
 
 FullscreenQuad::~FullscreenQuad() {

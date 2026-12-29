@@ -31,6 +31,7 @@ cv::Mat markerMask(const cv::Size& size, const std::vector<std::vector<cv::Point
     cv::Mat mask = cv::Mat::zeros(size, CV_8U);
     for (const auto& quad : corners) {
         std::vector<cv::Point> poly;
+        poly.reserve(quad.size());
         for (const auto& p : quad) poly.emplace_back(cvRound(p.x), cvRound(p.y));
         cv::fillConvexPoly(mask, poly, cv::Scalar(255));
     }
@@ -112,6 +113,7 @@ struct DepthEstimator::LearnedWorker {
                 std::unique_lock<std::mutex> lock(mutex);
                 wake.wait(lock, [this] { return stop || pending.has_value(); });
                 if (stop) return;
+                if (!pending) continue;   // can't happen (see the predicate); makes the check visible
                 job = std::move(*pending);
                 pending.reset();
             }
@@ -291,7 +293,7 @@ void DepthEstimator::estimateDepth(const cv::Mat& rgbFrame, const Camera& camera
         LearnedWorker::Job job;
         cv::resize(rgbFrame, job.input, cv::Size(settings_.inputSize, settings_.inputSize), 0, 0,
                    cv::INTER_AREA);
-        if (camera.anchorPose() && camera.anchorPose()->fresh) job.anchor = camera.anchorPose();
+        if (const auto& anchor = camera.anchorPose(); anchor && anchor->fresh) job.anchor = anchor;
         job.calib = camera.calibration();
         job.markerLength = camera.markerLength();
         learned_->submit(std::move(job));

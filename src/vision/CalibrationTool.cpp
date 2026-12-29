@@ -115,7 +115,8 @@ int runCalibration(int cameraIndex, const std::string& outputPath) {
                     cv::Scalar(0, 255, 255), 2);
         cv::imshow(window, display);
 
-        const int key = cv::waitKey(1) & 0xFF;   // some backends set modifier bits above the key code
+        // Some backends set modifier bits above the key code
+        const int key = static_cast<int>(static_cast<unsigned>(cv::waitKey(1)) & 0xFFU);
 
         // The close button: imshow would reopen the window, so treat it like ESC. Backends that
         // cannot report visibility return -1 and never set windowShown; ESC still works there.

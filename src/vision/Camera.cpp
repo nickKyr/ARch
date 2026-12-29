@@ -174,7 +174,7 @@ void Camera::computePoseFromMarkers() {
     }
 
     // Anchor not detected: a single missed frame (blur, a finger, a reflection) keeps the last pose
-    if (hasPose_ && now - lastSeen_ <= settings_.holdTime) {
+    if (hasPose_ && anchorPose_ && now - lastSeen_ <= settings_.holdTime) {
         anchorPose_->fresh = false;
         return;
     }

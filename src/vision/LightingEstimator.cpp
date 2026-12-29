@@ -18,11 +18,12 @@ constexpr float kMinSourceRatio = 4.0f;       // x mean luminance
 // Reject "lights" below this elevation (reflections on the table, a screen at eye level)
 constexpr float kMinElevation = 0.2f;   // y component of the unit vector towards the light
 
-const glm::vec3 kDefaultDirection = glm::normalize(glm::vec3(0.2f, -1.0f, -0.35f));
+// A function, not a global: glm::normalize isn't constexpr, and a throwing global initialiser can't be caught
+glm::vec3 defaultDirection() { return glm::normalize(glm::vec3(0.2f, -1.0f, -0.35f)); }
 
 }   // namespace
 
-LightingEstimator::LightingEstimator() { current_.lightDirection = kDefaultDirection; }
+LightingEstimator::LightingEstimator() { current_.lightDirection = defaultDirection(); }
 
 const LightingEstimator::LightingInfo& LightingEstimator::estimateLighting(const cv::Mat& rgbFrame,
                                                                            const CameraCalibration& calib,

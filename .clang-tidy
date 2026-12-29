@@ -10,6 +10,7 @@ Checks: >
   clang-analyzer-*,
   performance-*,
   -performance-enum-size,
+  -performance-avoid-endl,
   modernize-use-nullptr,
   modernize-use-override,
   modernize-use-emplace,
@@ -26,6 +27,7 @@ Checks: >
   cppcoreguidelines-slicing
 # Any finding fails the build, so CI stays green only while the code is clean
 WarningsAsErrors: '*'
-# Our headers only: not OpenCV, GLM or the other vcpkg libraries, not debug/
-HeaderFilterRegex: '.*/src/(app|render|scene|vision)/.*'
+# Our headers only: not OpenCV, GLM or the other vcpkg libraries, and not debug/ (included as
+# src/app/../../debug/..., hence "no further slash" after the folder)
+HeaderFilterRegex: '.*/src/(app|render|scene|vision)/[^/]+$'
 FormatStyle: file

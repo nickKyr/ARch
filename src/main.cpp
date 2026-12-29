@@ -33,9 +33,7 @@ int makeBoard() {
     return ok ? 0 : 1;
 }
 
-}   // namespace
-
-int main(int argc, char* argv[]) {
+int run(int argc, char* argv[]) {
     std::string error;
     const auto cl = parseCommandLine(argc, argv, error);
     if (!cl) {
@@ -51,11 +49,18 @@ int main(int argc, char* argv[]) {
     }
 
     if (cl->debug) std::cout << "[debug] Debug mode enabled\n";
+    Application app(cl->config, cl->debug, executableDir(argv[0]));
+    return app.run();
+}
+
+}   // namespace
+
+// Nothing may escape main: an uncaught exception would end the program without a message
+int main(int argc, char* argv[]) {
     try {
-        Application app(cl->config, cl->debug, executableDir(argv[0]));
-        return app.run();
-    } catch (const std::exception& e) {
-        std::cerr << "Fatal error: " << e.what() << std::endl;
-        return 1;
+        return run(argc, argv);
+    } catch (const std::exception& e) { std::cerr << "Fatal error: " << e.what() << '\n'; } catch (...) {
+        std::cerr << "Fatal error\n";
     }
+    return 1;
 }
