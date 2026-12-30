@@ -1,0 +1,11 @@
+# Keeps the commit-pinned GitHub Actions up to date: once a month Dependabot opens a pull request
+# that moves each pin (and its "# vX.Y.Z" comment) to the newest release.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /   # also covers the local action in .github/actions/
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]   # one pull request for all of them

@@ -199,6 +199,8 @@ The sanitizers stop at the first finding and print a stack trace. Suppressions f
 
 **CI** runs the same checks on every push, on GitHub (`.github/workflows/ci.yml`): a gitleaks scan of the whole history, the `asan` and `tsan` builds with all tests and a smoke test (`ARch --make-marker`), and the `tidy` build. The jobs run on Linux without a camera or display. The vcpkg libraries are built once and cached, so the first pipeline takes 30–60 minutes and later ones a few minutes.
 
+On GitHub, the actions are pinned to commits rather than tags, and Dependabot (`.github/dependabot.yml`) proposes updates once a month.
+
 ## Git hooks
 
 Commits and pushes are checked by [pre-commit](https://pre-commit.com) (`.pre-commit-config.yaml`):
