@@ -5,6 +5,10 @@
 .AppleDouble
 .LSOverride
 
+# Written to the current folder by --make-marker and --make-board
+/aruco_6x6_250_id*.png
+/charuco_board_a4.png
+
 # Icon must end with two \r
 Icon?
 ._*
