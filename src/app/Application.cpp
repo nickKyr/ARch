@@ -10,6 +10,7 @@
 
 #include "app/Paths.h"
 #include "render/CubeMesh.h"
+#include "render/TextureUnits.h"
 #include "render/VirtualObject.h"
 #include "../../debug/OcclusionDebugger.h"
 #include "../../debug/mainDebugger.h"
@@ -178,8 +179,8 @@ void Application::setModelUniforms(const FrameState& frame, int fbWidth, int fbH
     modelShader_.setBool("occlusionEnabled", config_.occlusionEnabled);
     modelShader_.setFloat("occlusionThreshold", config_.occlusionThreshold);
     if (config_.occlusionEnabled) {
-        depthEstimator_->bindDepthTexture(1);
-        modelShader_.setInt("depthTexture", 1);
+        depthEstimator_->bindDepthTexture(TextureUnit::kDepth);
+        modelShader_.setInt("depthTexture", TextureUnit::kDepth);
     }
 
     // Lighting estimated from the camera image (linear colours, world-space direction)

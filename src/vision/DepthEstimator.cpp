@@ -14,6 +14,7 @@
 #include <opencv2/imgproc.hpp>
 
 #include "Camera.h"
+#include "render/TextureUnits.h"
 
 namespace {
 
@@ -267,6 +268,7 @@ DepthEstimator::DepthEstimator(int frameWidth, int frameHeight, const Settings& 
     depthMap_ = cv::Mat(size, CV_32F, cv::Scalar(settings_.maxDepth));
 
     glGenTextures(1, &depthTexture_);
+    glActiveTexture(GL_TEXTURE0 + TextureUnit::kUpload);
     glBindTexture(GL_TEXTURE_2D, depthTexture_);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, size.width, size.height, 0, GL_RED, GL_FLOAT,
@@ -372,6 +374,7 @@ void DepthEstimator::estimateFromMarker(const cv::Mat& gray, const cv::Mat& mask
 
 void DepthEstimator::uploadDepthToGPU() {
     // depthMap_ is top-down like the camera frame; the shader flips Y when sampling
+    glActiveTexture(GL_TEXTURE0 + TextureUnit::kUpload);
     glBindTexture(GL_TEXTURE_2D, depthTexture_);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, depthMap_.cols, depthMap_.rows, GL_RED, GL_FLOAT,

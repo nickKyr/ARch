@@ -57,8 +57,8 @@ add_library(arch_app STATIC
 )
 # glad: AppConfig.h includes DepthEstimator.h, which includes the GL header
 target_link_libraries(arch_app PUBLIC arch_math glad::glad)
-# # Per-machine data (camera calibration) lives in the repo but outside build/, so `rm -rf build` keeps it
-# target_compile_definitions(arch_app PRIVATE ARCH_CALIBRATION_DIR="${CMAKE_SOURCE_DIR}/calibration")
+# Per-machine data (camera calibration) lives in the repo but outside build/, so `rm -rf build` keeps it
+target_compile_definitions(arch_app PRIVATE ARCH_CALIBRATION_DIR="${CMAKE_SOURCE_DIR}/calibration")
 
 add_executable(ARch
     src/main.cpp
@@ -83,14 +83,10 @@ target_include_directories(ARch PRIVATE src)
 target_compile_options(ARch PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
 
-# # Per-machine data (camera calibration) lives in the repo but outside build/, so `rm -rf build` keeps it
-# target_compile_definitions(ARch PRIVATE ARCH_CALIBRATION_DIR="${CMAKE_SOURCE_DIR}/calibration")
-
 target_link_libraries(ARch PRIVATE
     arch_app
     OpenGL::GL
     glfw
-    glm::glm
     glad::glad
     Threads::Threads
 )
