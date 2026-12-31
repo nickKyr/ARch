@@ -28,7 +28,7 @@ Each frame goes through four stages:
 
 1. **Capture and track** (`Camera`): grab a frame, detect the marker, estimate its pose, and build the view matrix.
 2. **Analyse** (`DepthEstimator`, `LightingEstimator`): estimate a depth map and the scene lighting from the same frame.
-3. **Draw the background** (`Renderer`): upload the frame to a texture and draw it on a fullscreen quad with depth testing off.
+3. **Draw the background** (`Renderer`): upload the frame to a texture and draw it with depth testing off, in the largest rectangle of the window with the camera's aspect ratio (black bars instead of stretching).
 4. **Draw the virtual objects** (`Renderer`, `VirtualObject`): the fragment shader lights each object and discards fragments that the depth map says are behind something real.
 
 ### Coordinate conventions

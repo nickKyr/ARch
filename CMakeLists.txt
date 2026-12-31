@@ -123,6 +123,7 @@ if(BUILD_TESTING)
         tests/test_calibration.cpp
         tests/test_pose_filter.cpp
         tests/test_command_line.cpp
+        tests/test_viewport.cpp
     )
     target_link_libraries(arch_tests PRIVATE arch_app Catch2::Catch2WithMain)
     # Catch2's assertion macros trip several clang-tidy checks; tidy checks the app, not the tests

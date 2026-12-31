@@ -9,6 +9,7 @@
 #include "render/Renderer.h"
 #include "render/Shader.h"
 #include "render/Texture2D.h"
+#include "render/Viewport.h"
 #include "render/Window.h"
 #include "scene/Scene.h"
 #include "vision/Camera.h"
@@ -38,7 +39,7 @@ private:
     FrameState analyseFrame();
     void updateScene();
     void render(const FrameState& frame);
-    void setModelUniforms(const FrameState& frame, int fbWidth, int fbHeight);
+    void setModelUniforms(const FrameState& frame, const Viewport& viewport);
     void showDebugWindows(const FrameState& frame);
 
     // After a failed read: true once no frame has arrived for config_.cameraTimeout

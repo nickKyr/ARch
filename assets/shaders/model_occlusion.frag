@@ -22,8 +22,10 @@ uniform float occlusionThreshold;   // metres
 // Matrices
 uniform mat4 view;
 
-// Framebuffer size in pixels (not camera size: differs on Retina)
-uniform vec2 resolution;
+// The viewport the image is drawn in, in framebuffer pixels (not camera pixels: differs on Retina).
+// With bars around the image the viewport does not start at (0, 0).
+uniform vec2 viewportOrigin;
+uniform vec2 resolution;   // viewport size
 
 void main() {
     // Flat per-face normal from screen-space derivatives
@@ -33,7 +35,7 @@ void main() {
 
     // Occlusion test: both depths are metres along the camera axis
     if (occlusionEnabled) {
-        vec2 screenUV = gl_FragCoord.xy / resolution; // 0..1, origin bottom-left
+        vec2 screenUV = (gl_FragCoord.xy - viewportOrigin) / resolution; // 0..1, origin bottom-left
         screenUV.y = 1.0 - screenUV.y;                // depth map is stored top-down
 
         float realDepth = texture(depthTexture, screenUV).r;

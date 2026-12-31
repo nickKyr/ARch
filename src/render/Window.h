@@ -21,6 +21,8 @@ public:
     // Framebuffer size in pixels (larger than the window size on Retina displays)
     void framebufferSize(int& width, int& height) const;
 
+    // Window size in screen coordinates (points on macOS, not pixels)
+    void setSize(int width, int height);
     void swapBuffers();
     void pollEvents();
     // Sleeps until an event arrives or `seconds` pass, so waiting does not burn a CPU core

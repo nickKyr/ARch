@@ -44,6 +44,8 @@ void Window::framebufferSize(int& width, int& height) const {
     glfwGetFramebufferSize(window_, &width, &height);
 }
 
+void Window::setSize(int width, int height) { glfwSetWindowSize(window_, width, height); }
+
 void Window::swapBuffers() { glfwSwapBuffers(window_); }
 
 void Window::pollEvents() { glfwPollEvents(); }

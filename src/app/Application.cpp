@@ -77,6 +77,8 @@ Application::Application(const AppConfig& config, bool debug, const fs::path& ex
       cameraTex_(camera_.width(), camera_.height()),
       cube_(std::make_shared<VirtualObject>(std::make_shared<CubeMesh>())) {
     std::cout << "Camera: " << camera_.width() << "x" << camera_.height() << std::endl;
+    // Start with a window of the camera's aspect, so there are no bars until the window is resized
+    if (camera_.width() > 0) window_.setSize(1280, 1280 * camera_.height() / camera_.width());
     glEnable(GL_DEPTH_TEST);
     if (debug_) checkShaderUniform(modelShader_);
 
@@ -159,11 +161,17 @@ void Application::render(const FrameState& frame) {
     int fbWidth = 0, fbHeight = 0;
     window_.framebufferSize(fbWidth, fbHeight);
     glViewport(0, 0, fbWidth, fbHeight);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   // whole framebuffer: the bars stay black
+
+    // Draw into the largest rectangle with the camera's aspect: the image is never stretched, and the
+    // projection (built for the camera's aspect) matches the viewport
+    const Viewport viewport = fitAspect(fbWidth, fbHeight, camera_.width(), camera_.height());
+    if (viewport.empty()) return;   // minimised
+    glViewport(viewport.x, viewport.y, viewport.width, viewport.height);
 
     renderer_.drawBackground(bgShader_, cameraTex_);
 
-    setModelUniforms(frame, fbWidth, fbHeight);
+    setModelUniforms(frame, viewport);
     if (debug_) showDebugWindows(frame);   // needs the uniforms set
 
     if (frame.markerDetected) {
@@ -171,11 +179,12 @@ void Application::render(const FrameState& frame) {
     }
 }
 
-void Application::setModelUniforms(const FrameState& frame, int fbWidth, int fbHeight) {
+void Application::setModelUniforms(const FrameState& frame, const Viewport& viewport) {
     modelShader_.use();
 
-    // Occlusion (gl_FragCoord is in framebuffer pixels, hence the framebuffer size)
-    modelShader_.setVec2("resolution", glm::vec2(fbWidth, fbHeight));
+    // Occlusion: gl_FragCoord is in framebuffer pixels, so the shader needs the viewport's position and size
+    modelShader_.setVec2("viewportOrigin", glm::vec2(viewport.x, viewport.y));
+    modelShader_.setVec2("resolution", glm::vec2(viewport.width, viewport.height));
     modelShader_.setBool("occlusionEnabled", config_.occlusionEnabled);
     modelShader_.setFloat("occlusionThreshold", config_.occlusionThreshold);
     if (config_.occlusionEnabled) {
