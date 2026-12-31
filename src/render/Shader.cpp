@@ -37,6 +37,35 @@ Shader::Shader(const std::string& vsPath, const std::string& fsPath) {
         glDeleteProgram(id);
         throw std::runtime_error("Shader link failed (" + vsPath + ", " + fsPath + "):\n" + log);
     }
+    cacheUniformLocations();
+}
+
+void Shader::cacheUniformLocations() {
+    GLint count = 0, maxLength = 0;
+    glGetProgramiv(id, GL_ACTIVE_UNIFORMS, &count);
+    glGetProgramiv(id, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLength);
+
+    std::string name(static_cast<size_t>(std::max(maxLength, 1)), '\0');
+    for (GLint i = 0; i < count; ++i) {
+        GLsizei length = 0;
+        GLint size = 0;
+        GLenum type = 0;
+        glGetActiveUniform(id, static_cast<GLuint>(i), maxLength, &length, &size, &type, name.data());
+        std::string uniform(name.data(), static_cast<size_t>(length));
+        // Arrays are reported as "name[0]"; the setters use the plain name
+        if (uniform.size() > 3 && uniform.compare(uniform.size() - 3, 3, "[0]") == 0)
+            uniform.resize(uniform.size() - 3);
+        uniforms_[uniform] = glGetUniformLocation(id, uniform.c_str());
+    }
+}
+
+int Shader::location(const std::string& name) const {
+    if (const auto it = uniforms_.find(name); it != uniforms_.end()) return it->second;
+    // A typo, or a uniform the GLSL compiler removed because it does not affect the output
+    if (warnedUnknown_.insert(name).second) {
+        std::cerr << "Shader: no active uniform '" << name << "' (ignored)\n";
+    }
+    return -1;
 }
 
 Shader::~Shader() { glDeleteProgram(id); }
@@ -44,28 +73,24 @@ Shader::~Shader() { glDeleteProgram(id); }
 void Shader::use() const { glUseProgram(id); }
 
 void Shader::setMat4(const std::string& name, const glm::mat4& m) const {
-    glUniformMatrix4fv(glGetUniformLocation(id, name.c_str()), 1, GL_FALSE, &m[0][0]);
+    glUniformMatrix4fv(location(name), 1, GL_FALSE, &m[0][0]);
 }
 
 void Shader::setVec3(const std::string& name, const glm::vec3& v) const {
-    glUniform3fv(glGetUniformLocation(id, name.c_str()), 1, &v[0]);
+    glUniform3fv(location(name), 1, &v[0]);
 }
 
 void Shader::setVec2(const std::string& name, const glm::vec2& v) const {
-    glUniform2fv(glGetUniformLocation(id, name.c_str()), 1, &v[0]);
+    glUniform2fv(location(name), 1, &v[0]);
 }
 
-void Shader::setInt(const std::string& name, int value) const {
-    glUniform1i(glGetUniformLocation(id, name.c_str()), value);
-}
+void Shader::setInt(const std::string& name, int value) const { glUniform1i(location(name), value); }
 
 void Shader::setBool(const std::string& name, bool value) const {
-    glUniform1i(glGetUniformLocation(id, name.c_str()), value ? 1 : 0);
+    glUniform1i(location(name), value ? 1 : 0);
 }
 
-void Shader::setFloat(const std::string& name, float value) const {
-    glUniform1f(glGetUniformLocation(id, name.c_str()), value);
-}
+void Shader::setFloat(const std::string& name, float value) const { glUniform1f(location(name), value); }
 
 unsigned int Shader::compileShader(unsigned int type, const std::string& source, const std::string& path) {
     GLuint shader = glCreateShader(type);
