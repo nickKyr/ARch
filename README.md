@@ -1,7 +1,6 @@
-[![GitHub CI](https://github.com/nickKyr/ARch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickKyr/ARch/actions/workflows/ci.yml)
-[![GitLab CI](https://gitlab.com/NikolausK/arch/badges/main/pipeline.svg)](https://gitlab.com/NikolausK/arch/-/pipelines)
-
 # ARch: Augmented Reality Architecture
+
+[![GitHub CI](https://github.com/nickKyr/ARch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickKyr/ARch/actions/workflows/ci.yml)
 
 A real-time augmented reality application in C++. It tracks a printed ArUco marker with OpenCV, recovers the camera pose, and renders 3D objects anchored to the marker on top of the live camera image with OpenGL.
 
